@@ -63,8 +63,9 @@ std::wstring Decimal(int value, int decimals) {
 }
 
 void PopupBadge(SettingsCanvas& c, float x, float y) {
-    c.FillEllipse(x, y, 10, 10, D2D1::ColorF(0x000000, .06f));
-    c.SetBrush(Palette{}.text);
+    const Palette p;
+    c.FillEllipse(x, y, 10, 10, p.dark ? D2D1::ColorF(0xFFFFFF, .10f) : D2D1::ColorF(0x000000, .06f));
+    c.SetBrush(p.text);
     for (float sign : {-1.f, 1.f}) {
         for (float side : {-1.f, 1.f}) {
             c.target->DrawLine({x + side * 3.f, y + sign * 1.5f}, {x, y + sign * 4.5f}, c.brush.Get(), 1.25f);
@@ -263,7 +264,7 @@ void SettingsRows::Paint(SettingsCanvas& c, PageBounds b, std::string_view langu
     menuLanguage_ = language;
     const Palette p;
     const float l = b.left, r = b.right;
-    const auto secondary = D2D1::ColorF(0x000000, 0.50f);
+    const auto secondary = p.secondary;
     for (std::size_t i = 0; i < sections_.size(); ++i) {
         const auto& section = sections_[i];
         const auto end = i + 1 < sections_.size() ? sections_[i + 1].first : rows_.size();
@@ -273,7 +274,8 @@ void SettingsRows::Paint(SettingsCanvas& c, PageBounds b, std::string_view langu
         if (bottom < b.scroll + Toolbar || heading > b.height + b.scroll) continue;
         PaintGroupHeading(c, section.title, l + 10, r, heading, language, !!section.reset,
             hasFocus && focusReset_ && focus_ == static_cast<int>(section.first));
-        c.FillRoundRect(l, top, r, bottom, 11, D2D1::ColorF(0xF7F7F7));
+        c.FillRoundRect(l, top, r, bottom, 11, p.card);
+        c.DrawRoundRect(l + 0.5f, top + 0.5f, r - 0.5f, bottom - 0.5f, 10.5f, p.cardBorder);
         for (auto j = section.first + 1; j < end; ++j) c.Divider(l, rows_[j].top, r);
     }
     for (int i = 0; i < static_cast<int>(rows_.size()); ++i) {
@@ -290,7 +292,7 @@ void SettingsRows::Paint(SettingsCanvas& c, PageBounds b, std::string_view langu
         if (row.kind == Kind::Time) {
             for (int part : {0,1}) {
                 const float x = r-91+part*55.f;
-                c.FillRoundRect(x-23,cy-13,x+23,cy+13,7,D2D1::ColorF(0xE8E8EC));
+                c.FillRoundRect(x-23,cy-13,x+23,cy+13,7,p.controlFill);
                 c.Text(TwoDigits(part ? row.value%60 : row.value/60).c_str(),c.centered.Get(),x-22,top,x+7,bottom,p.text);
                 PopupBadge(c,x+12,cy);
             }
@@ -305,10 +307,11 @@ void SettingsRows::Paint(SettingsCanvas& c, PageBounds b, std::string_view langu
                 const int value = (editing ? draft_ : row.value) / Units[part] % 60;
                 const auto text = active && digits_ < 0 ? std::wstring{} :
                     active && digits_ == 1 ? std::to_wstring(value) : TwoDigits(value);
-                c.FillRoundRect(x,cy-13,right,cy+13,7,p.white);
+                c.FillRoundRect(x,cy-13,right,cy+13,7,p.controlSurface);
                 c.DrawRoundRect(x,cy-13,right,cy+13,7,active ? p.selected : p.divider,active ? 1.5f : 1.f);
                 if (active && digits_ == 0)
-                    c.FillRoundRect(x+3,cy-10,right-3,cy+10,4,D2D1::ColorF(0xDCEBFF));
+                    c.FillRoundRect(x+3,cy-10,right-3,cy+10,4,
+                        p.dark ? D2D1::ColorF(0x0A84FF, .32f) : D2D1::ColorF(0xDCEBFF));
                 c.Text(text.c_str(),c.centered.Get(),x,top,right,bottom,p.text);
                 if (active && digits_ != 0) {
                     const float caret = (x + right + c.TextWidth(text,c.centered.Get())) * .5f;
@@ -326,11 +329,11 @@ void SettingsRows::Paint(SettingsCanvas& c, PageBounds b, std::string_view langu
                 selected+=row.options[j];
             }
             const float width=std::min(r-l-150.f,c.TextWidth(selected,c.detail.Get())+41.f);
-            c.FillRoundRect(r-width-10,cy-13,r-10,cy+13,7,D2D1::ColorF(0xE8E8EC));
+            c.FillRoundRect(r-width-10,cy-13,r-10,cy+13,7,p.controlFill);
             c.Text(selected.c_str(),c.detail.Get(),r-width-5,top,r-36,bottom,p.text);
             c.Disclosure(r-9,cy);
         } else if (row.kind == Kind::NumericInput) {
-            c.FillRoundRect(r-98,cy-13,r-10,cy+13,7,p.white);
+            c.FillRoundRect(r-98,cy-13,r-10,cy+13,7,p.controlSurface);
             c.DrawRoundRect(r-98,cy-13,r-10,cy+13,7,p.divider);
             c.Text(std::to_wstring(row.value).c_str(),c.centered.Get(),r-98,top,r-10,bottom,p.text);
         } else if (row.kind == Kind::Switch) {
@@ -357,9 +360,9 @@ void SettingsRows::Paint(SettingsCanvas& c, PageBounds b, std::string_view langu
                 c.Text(row.low.For(language), c.note.Get(), track.left - 37, cy - 7, track.left - 4, cy + 10, secondary);
                 c.Text(row.high.For(language), c.note.Get(), track.right + 10, cy - 7, r - 2, cy + 10, secondary);
             }
-            c.FillRoundRect(track.left, cy - 2, track.right, cy + 2, 2, D2D1::ColorF(0xDFDFDF));
+            c.FillRoundRect(track.left, cy - 2, track.right, cy + 2, 2, p.track);
             if (position > track.left)
-                c.FillRoundRect(track.left, cy - 2, position, cy + 2, 2, D2D1::ColorF(0x007AFF));
+                c.FillRoundRect(track.left, cy - 2, position, cy + 2, 2, p.selected);
             const float radius = i == drag_ ? 10.5f : 9.f;
             c.FillEllipse(position, cy + .8f, radius + .6f, radius + .6f, D2D1::ColorF(0x000000u, 0.16f));
             c.FillEllipse(position, cy, radius, radius, p.white);

@@ -52,15 +52,17 @@ void InlineNameEditor::Paint(SettingsCanvas& c, PageBounds b) const {
     const float cy = center_, end = b.right - (numeric_ ? 10.f : FieldInset);
     const Palette p;
     c.FillRect(left_ - 1, cy - 15, b.right - 6, cy + 15, p.card);
-    c.FillRoundRect(left_, cy - 13, end, cy + 13, 7, p.white);
+    c.FillRoundRect(left_, cy - 13, end, cy + 13, 7, p.controlSurface);
     const bool invalid = *error_.simplified != 0;
+    auto focusColor = p.selected;
+    focusColor.a = .78f;
     c.DrawRoundRect(left_, cy - 13, end, cy + 13, 7,
-        invalid ? D2D1::ColorF(0xD74646) : D2D1::ColorF(0x3478F6, .74f), 1.6f);
+        invalid ? p.danger : focusColor, 1.6f);
     if (numeric_) return;
     const auto cross = b.right - CancelInset, tick = b.right - SaveInset;
-    c.FillEllipse(cross, cy, 10.5f, 10.5f, D2D1::ColorF(0xE5E5EA));
+    c.FillEllipse(cross, cy, 10.5f, 10.5f, p.controlFill);
     c.FillEllipse(tick, cy, 10.5f, 10.5f, p.selected);
-    c.SetBrush(D2D1::ColorF(0x55555D));
+    c.SetBrush(p.secondary);
     for (const float d : {-3.2f, 3.2f})
         c.target->DrawLine({cross-3.2f, cy-d}, {cross+3.2f, cy+d}, c.brush.Get(), 1.6f);
     c.SetBrush(p.white);

@@ -644,7 +644,7 @@ void TodoPage::PaintCalendarHeader(SettingsCanvas& c, PageBounds b) const {
         c.Text(en ? us[i] : language_ == "zh-TW" ? tw[i] : cn[i],
             c.wallpaperLabel.Get(), r.left, 151, r.right, GridTop, p.secondary);
     }
-    if (period_ == Period::Month) c.FillRect(b.left, GridTop-1, b.right, GridTop, ColorF(0xE7E7EA));
+    if (period_ == Period::Month) c.FillRect(b.left, GridTop-1, b.right, GridTop, p.divider);
     else {
         c.Text(AllDay.For(language_), c.wallpaperLabel.Get(), b.left, GridTop+21, b.left+Gutter-4, d.fixedBottom, p.secondary);
         PaintDates(c, b);
@@ -655,14 +655,15 @@ void TodoPage::PaintDates(SettingsCanvas& c, PageBounds b) const {
     const auto& d = *data_;
     const Palette p;
     const bool month = period_ == Period::Month;
-    const auto border = ColorF(0xE7E7EA);
+    const auto border = p.divider;
     for (size_t i = 0; i < d.count; ++i) {
         const auto& day = d.days[i];
         const auto r = d.cells[i].rect;
         if (month && (r.bottom <= b.scroll + GridTop || r.top >= b.scroll + b.height)) continue;
         const bool selected = day.selectable && day.date == selected_;
         if (selected || !day.currentMonth)
-            c.FillRect(r.left, r.top, r.right, r.bottom, selected ? ColorF(0xF0F5FF) : ColorF(0xFAFAFB));
+            c.FillRect(r.left, r.top, r.right, r.bottom,
+                selected ? p.noticeFill : (p.dark ? ColorF(0x232327) : ColorF(0xFAFAFB)));
         if (day.today) c.FillEllipse(r.left+15, r.top+13.5f, 10.5f, 10.5f, p.selected);
         if (day.selectable)
             c.Text(std::to_wstring(day.date.day).c_str(), c.centered.Get(), r.left, r.top, r.left+30, r.top+27,
@@ -680,11 +681,11 @@ void TodoPage::PaintGrid(SettingsCanvas& c, PageBounds b) const {
     if (period_ == Period::Month) return PaintDates(c, b);
     const auto& d = *data_;
     const Palette p;
-    const ColorF border(0xE7E7EA);
+    const auto border = p.divider;
     const float top = d.fixedBottom, end = top + 24*Hour;
     for (size_t i = 0; i < d.count; ++i) {
         const auto r = d.cells[i].rect;
-        if (d.count > 1 && d.days[i].date == selected_) c.FillRect(r.left, top, r.right, end, ColorF(0xF8FAFF));
+        if (d.count > 1 && d.days[i].date == selected_) c.FillRect(r.left, top, r.right, end, p.noticeFill);
         c.FillRect(r.left-.5f, top, r.left+.5f, end, border);
     }
     c.FillRect(b.right-.5f, top, b.right+.5f, end, border);

@@ -269,7 +269,7 @@ void DesktopDefaults(const fs::path& root) {
     const auto verify = [&](const fs::path& path, bool hasContent) {
         dock::Preferences bar;
         Check(dock::Decode(Get(path / "dock.json"), bar, key) && bar.enabled && bar.animation &&
-            !bar.frosted && !bar.transparent && !bar.acrylic &&
+            bar.frosted && !bar.transparent && !bar.acrylic && !bar.showStartMenu &&
             bar.iconScale == 100 && bar.iconSpacing == 10 && !bar.reflection && bar.edge == dock::Edge::Bottom &&
             bar.screen == -1 && bar.screenIdentity.empty() && bar.launchpadEnabled && !bar.launchpadMaximized &&
             bar.launchpadScale == 100 && bar.launchpadIconScale == 100, "Dock and launchpad defaults");

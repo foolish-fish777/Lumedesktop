@@ -153,6 +153,9 @@ static_assert([] {
 constexpr wchar_t WindowMutex[] = L"Local\\Lume.Remake.Settings.v1";
 constexpr float SidebarWidth = 231.0f;
 constexpr float ToolbarHeight = 52.0f;
+constexpr float CaptionButtonWidth = 46.0f;
+constexpr float CaptionButtonHeight = 32.0f;
+constexpr float CaptionButtonsWidth = CaptionButtonWidth * 3.0f;
 constexpr float DefaultWindowWidth = 740.0f;
 constexpr float DefaultWindowHeight = 690.0f;
 constexpr float SearchTop = 62.0f;
@@ -307,6 +310,7 @@ public:
         if (accountSession_) accountSession_->Shutdown();
         if (searchFont_) DeleteObject(searchFont_);
         if (searchBrush_) DeleteObject(searchBrush_);
+        if (pageEditBrush_) DeleteObject(pageEditBrush_);
     }
 
     int Run(int showCommand, bool trayOnly) {
@@ -337,7 +341,7 @@ public:
             WS_EX_APPWINDOW | WS_EX_LAYERED,
             WindowClassName,
             WindowTitle,
-            WS_POPUP | WS_THICKFRAME | WS_MINIMIZEBOX | WS_MAXIMIZEBOX,
+            WS_POPUP | WS_THICKFRAME | WS_MINIMIZEBOX | WS_MAXIMIZEBOX | WS_SYSMENU,
             left, top, width, height,
             nullptr, nullptr, instance_, this);
         if (!hwnd_) return 1;
@@ -798,10 +802,6 @@ private:
             return 0;
         case WM_NCHITTEST:
             return HitTest(GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam));
-        case WM_NCLBUTTONDBLCLK:
-            // The toolbar is a drag handle, but double-clicking it must not zoom.
-            if (wParam == HTCAPTION) return 0;
-            break;
         case WM_WINDOWPOSCHANGED: {
             const auto flags = reinterpret_cast<const WINDOWPOS*>(lParam)->flags;
             if ((flags & SWP_SHOWWINDOW) || !(flags & SWP_NOMOVE)) QueueMaximizedFit();
@@ -866,6 +866,7 @@ private:
             return 0;
         case WM_SETTINGCHANGE:
             if (wParam == SPI_SETWORKAREA) QueueMaximizedFit();
+            RefreshSystemTheme();
             RefreshMotionPreference();
             InvalidateRect(hwnd_, nullptr, FALSE);
             return 0;
@@ -1051,11 +1052,13 @@ private:
                 (nameEditor_.Handle() && reinterpret_cast<HWND>(lParam) == nameEditor_.Handle()) ||
                 (wallpaperSearchEdit_ && reinterpret_cast<HWND>(lParam) == wallpaperSearchEdit_)) {
                 const bool sidebar = reinterpret_cast<HWND>(lParam) == searchEdit_;
-                SetTextColor(reinterpret_cast<HDC>(wParam), RGB(36, 36, 40));
-                SetBkColor(reinterpret_cast<HDC>(wParam), sidebar ? RGB(226, 225, 228) : RGB(255, 255, 255));
+                const Palette palette;
+                SetTextColor(reinterpret_cast<HDC>(wParam), palette.editTextRgb);
+                SetBkColor(reinterpret_cast<HDC>(wParam),
+                    sidebar ? palette.sidebarEditBgRgb : palette.pageEditBgRgb);
                 SetBkMode(reinterpret_cast<HDC>(wParam), OPAQUE);
                 return sidebar ? reinterpret_cast<LRESULT>(searchBrush_) :
-                    reinterpret_cast<LRESULT>(GetStockObject(WHITE_BRUSH));
+                    reinterpret_cast<LRESULT>(pageEditBrush_ ? pageEditBrush_ : GetStockObject(WHITE_BRUSH));
             }
             break;
         case WM_MOUSEWHEEL:
@@ -1073,7 +1076,7 @@ private:
             break;
         case WM_MOUSELEAVE:
             if (tour_.Active() && tour_.Hover(-1,-1)) InvalidateRect(hwnd_,nullptr,FALSE);
-            SetHover(windowButtonHover_, false);
+            SetWindowButtonHover(-1);
             SetHover(updateHover_, false);
             if (activePage_ == &todoPage_ && todoPage_.Hover(Bounds(), -1, -1))
                 InvalidateRect(hwnd_, nullptr, FALSE);
@@ -1095,10 +1098,14 @@ private:
                 GET_X_LPARAM(lParam)>=0 && GET_X_LPARAM(lParam)<DipToPixelInt(SidebarDip(),Dpi()) &&
                 SidebarItemAt(GET_Y_LPARAM(lParam)*96.f/Dpi())==Page::Wallpaper)
                 WarmWallpaper();
-            SetHover(updateHover_, HitUpdateReminder(GET_X_LPARAM(lParam)*96.f/Dpi(), GET_Y_LPARAM(lParam)*96.f/Dpi()));
-            SetHover(windowButtonHover_, GET_X_LPARAM(lParam) >= DipToPixelInt(16, Dpi()) &&
-                GET_X_LPARAM(lParam) <= DipToPixelInt(84, Dpi()) &&
-                GET_Y_LPARAM(lParam) >= DipToPixelInt(14, Dpi()) && GET_Y_LPARAM(lParam) <= DipToPixelInt(34, Dpi()));
+            {
+                const float moveUnit = 96.f / Dpi();
+                RECT moveClient{};
+                GetClientRect(hwnd_, &moveClient);
+                const float moveWidth = static_cast<float>(moveClient.right) * moveUnit;
+                SetHover(updateHover_, HitUpdateReminder(GET_X_LPARAM(lParam) * moveUnit, GET_Y_LPARAM(lParam) * moveUnit));
+                SetWindowButtonHover(WindowButtonAt(GET_X_LPARAM(lParam) * moveUnit, GET_Y_LPARAM(lParam) * moveUnit, moveWidth));
+            }
             if (activePage_ == &wallpaperSettingsPage_ && !activePage_->Dragging()) {
                 const float unit = 96.f / Dpi();
                 if (wallpaperSettingsPage_.Hover(Bounds(), GET_X_LPARAM(lParam) * unit, GET_Y_LPARAM(lParam) * unit)) {
@@ -1296,11 +1303,11 @@ private:
         if (FAILED(CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER,
             IID_PPV_ARGS(wicFactory_.GetAddressOf())))) return false;
 
-        searchBrush_ = CreateSolidBrush(RGB(226, 225, 228));
+        RefreshSystemTheme();
         searchEdit_ = CreateWindowExW(0, L"EDIT", L"",
             WS_CHILD | WS_VISIBLE | WS_TABSTOP | ES_AUTOHSCROLL | ES_NOHIDESEL,
             0, 0, 0, 0, hwnd_, reinterpret_cast<HMENU>(1), instance_, nullptr);
-        if (!searchEdit_ || !searchBrush_) return false;
+        if (!searchEdit_ || !searchBrush_ || !pageEditBrush_) return false;
         SetWindowSubclass(searchEdit_, SearchSubclass, 1, reinterpret_cast<DWORD_PTR>(this));
         UpdateSearchLanguage();
         UpdateSearchMetrics();
@@ -1898,23 +1905,74 @@ private:
         InvalidateRect(hwnd_, nullptr, FALSE);
     }
 
-    void PaintWindowButtons() {
-        constexpr float centerY = 24.0f;
-        constexpr float radius = 7.0f;
-        ui_.FillEllipse(26.0f, centerY, radius, radius, D2D1::ColorF(0xFF5F57));
-        ui_.FillEllipse(50.0f, centerY, radius, radius, D2D1::ColorF(0xFEBC2E));
-        ui_.FillEllipse(74.0f, centerY, radius, radius, D2D1::ColorF(0x28C840));
-        const float amount = windowButtonHover_.Value(frameTime_);
-        if (amount <= 0.f) return;
-        const auto stroke = [this, amount](float left, float top, float right, float bottom, UINT32 color) {
-            ui_.SetBrush(D2D1::ColorF(color, .84f * amount));
-            ui_.target->DrawLine(D2D1::Point2F(left, top), D2D1::Point2F(right, bottom), ui_.brush.Get(), 1.4f);
-        };
-        stroke(23.2f, 21.2f, 28.8f, 26.8f, 0x68110c);
-        stroke(23.2f, 26.8f, 28.8f, 21.2f, 0x68110c);
-        stroke(46.3f, centerY, 53.7f, centerY, 0x664000);
-        stroke(70.3f, centerY, 77.7f, centerY, 0x054b0a);
-        stroke(74.f, 20.3f, 74.f, 27.7f, 0x054b0a);
+    void RefreshSystemTheme() {
+        Palette::RefreshFromSystem();
+        const Palette palette;
+        if (searchBrush_) DeleteObject(searchBrush_);
+        if (pageEditBrush_) DeleteObject(pageEditBrush_);
+        searchBrush_ = CreateSolidBrush(palette.sidebarEditBgRgb);
+        pageEditBrush_ = CreateSolidBrush(palette.pageEditBgRgb);
+        if (hwnd_) {
+            const BOOL darkMode = palette.dark ? TRUE : FALSE;
+            constexpr DWORD DwmImmersiveDarkMode = 20;
+            DwmSetWindowAttribute(hwnd_, DwmImmersiveDarkMode, &darkMode, sizeof(darkMode));
+        }
+        if (searchEdit_) InvalidateRect(searchEdit_, nullptr, TRUE);
+        if (wallpaperSearchEdit_) InvalidateRect(wallpaperSearchEdit_, nullptr, TRUE);
+    }
+
+    int WindowButtonAt(float dipX, float dipY, float width) const {
+        if (dipY < 0.0f || dipY >= CaptionButtonHeight) return -1;
+        const float startX = width - CaptionButtonsWidth;
+        if (dipX < startX || dipX >= width) return -1;
+        return std::clamp(static_cast<int>((dipX - startX) / CaptionButtonWidth), 0, 2);
+    }
+
+    void SetWindowButtonHover(int button) {
+        if (hoveredWindowButton_ == button) return;
+        hoveredWindowButton_ = button;
+        if (button >= 0) {
+            TRACKMOUSEEVENT track{sizeof(track), TME_LEAVE, hwnd_, 0};
+            TrackMouseEvent(&track);
+        }
+        InvalidateRect(hwnd_, nullptr, FALSE);
+    }
+
+    void PaintWindowButtons(float width, const Palette& palette, bool lightOnDark = false) {
+        const float startX = width - CaptionButtonsWidth;
+        const D2D1_COLOR_F idleGlyph = lightOnDark
+            ? D2D1::ColorF(0xFFFFFF, active_ ? 0.94f : 0.62f)
+            : (active_ ? palette.text : palette.secondary);
+        const D2D1_COLOR_F hoverBg = lightOnDark ? D2D1::ColorF(0xFFFFFF, 0.14f) : palette.captionHover;
+
+        for (int index = 0; index < 3; ++index) {
+            const float left = startX + index * CaptionButtonWidth;
+            const float right = left + CaptionButtonWidth;
+            const float cx = (left + right) * 0.5f;
+            const float cy = CaptionButtonHeight * 0.5f;
+            const bool hovered = hoveredWindowButton_ == index;
+            if (hovered) {
+                ui_.FillRect(left, 0.0f, right, CaptionButtonHeight,
+                    index == 2 ? D2D1::ColorF(0xC42B1C) : hoverBg);
+            }
+            const D2D1_COLOR_F glyph = (hovered && index == 2) ? palette.white : idleGlyph;
+            ui_.SetBrush(glyph);
+            if (index == 0) {
+                ui_.target->DrawLine(D2D1::Point2F(cx - 5.0f, cy), D2D1::Point2F(cx + 5.0f, cy), ui_.brush.Get(), 1.1f);
+            } else if (index == 1) {
+                if (IsZoomed(hwnd_)) {
+                    ui_.DrawRoundRect(cx - 4.5f, cy - 2.5f, cx + 2.5f, cy + 4.5f, 1.0f, glyph, 1.1f);
+                    ui_.SetBrush(glyph);
+                    ui_.target->DrawLine(D2D1::Point2F(cx - 2.5f, cy - 4.5f), D2D1::Point2F(cx + 4.5f, cy - 4.5f), ui_.brush.Get(), 1.1f);
+                    ui_.target->DrawLine(D2D1::Point2F(cx + 4.5f, cy - 4.5f), D2D1::Point2F(cx + 4.5f, cy + 2.5f), ui_.brush.Get(), 1.1f);
+                } else {
+                    ui_.DrawRoundRect(cx - 4.5f, cy - 4.5f, cx + 4.5f, cy + 4.5f, 1.0f, glyph, 1.1f);
+                }
+            } else {
+                ui_.target->DrawLine(D2D1::Point2F(cx - 4.5f, cy - 4.5f), D2D1::Point2F(cx + 4.5f, cy + 4.5f), ui_.brush.Get(), 1.15f);
+                ui_.target->DrawLine(D2D1::Point2F(cx - 4.5f, cy + 4.5f), D2D1::Point2F(cx + 4.5f, cy - 4.5f), ui_.brush.Get(), 1.15f);
+            }
+        }
     }
 
     D2D1_COLOR_F NavigationTextColor(float top, float height, D2D1_COLOR_F normal,
@@ -1969,7 +2027,7 @@ private:
             palette.text.b + (palette.selected.b - palette.text.b) * hover);
         const float pixel = 96.f / Dpi();
         const float divider = std::round(r.top / pixel) * pixel;
-        ui_.FillRect(r.left + 4.f, divider, r.right - 4.f, divider + pixel, D2D1::ColorF(0x000000, .13f));
+        ui_.FillRect(r.left + 4.f, divider, r.right - 4.f, divider + pixel, palette.subtleDivider);
 
         // Align the icon and text with the navigation above it.
         const float x = r.left + 18.f;
@@ -2181,7 +2239,8 @@ private:
         lastNavigationFrame_ = frameTime_;
         const float opacity = navigationOpacity_.Value(frameTime_);
         if (opacity <= 0.f) return;
-        auto color = active_ ? Palette{}.selected : D2D1::ColorF(0xD8D7DA);
+        const Palette palette;
+        auto color = active_ ? palette.selected : palette.inactiveSelected;
         color.a *= opacity;
         const float y = navigationTop_.Value(frameTime_);
         ui_.target->PushAxisAlignedClip(
@@ -2198,10 +2257,10 @@ private:
         const float right = sidebar + 82.0f;
         const float bottom = 42.0f;
         ui_.FillRoundRect(left, top + 1.0f, right, bottom + 1.5f, 17.0f,
-            D2D1::ColorF(0.0f, 0.0f, 0.0f, 0.045f));
-        ui_.FillRoundRect(left, top, right, bottom, 17.0f, D2D1::ColorF(0xF5F5F7));
+            D2D1::ColorF(0.0f, 0.0f, 0.0f, palette.dark ? 0.22f : 0.045f));
+        ui_.FillRoundRect(left, top, right, bottom, 17.0f, palette.card);
         ui_.DrawRoundRect(left + 0.5f, top + 0.5f, right - 0.5f, bottom - 0.5f, 16.5f,
-            D2D1::ColorF(0.0f, 0.0f, 0.0f, 0.06f));
+            palette.cardBorder);
         ui_.FillRect(sidebar + 45.5f, top + 9.0f, sidebar + 46.5f, bottom - 9.0f, palette.divider);
         ui_.DrawChevron(sidebar + 28.0f, 25.0f, true, navigation_.CanGoBack(), palette);
         ui_.DrawChevron(sidebar + 64.0f, 25.0f, false, navigation_.CanGoForward(), palette);
@@ -2211,10 +2270,11 @@ private:
         const auto error = *nameEditor_.Error().simplified ? nameEditor_.Error() :
             (activePage_ ? activePage_->Error() : labels::Empty);
         const float titleBottom = *error.simplified ? 31.f : ToolbarHeight;
+        const float titleRight = std::max(sidebar + 94.0f, width - CaptionButtonsWidth - 8.0f);
         ui_.Text(Tr(title), ui_.title.Get(), sidebar + 94.0f, 0.0f,
-            width - ContentPadding, titleBottom, palette.text);
+            titleRight, titleBottom, palette.text);
         if (*error.simplified) ui_.Text(Tr(error), ui_.note.Get(), sidebar + 94.f, 29.f,
-            width - ContentPadding, ToolbarHeight, D2D1::ColorF(0xC6342B));
+            titleRight, ToolbarHeight, palette.danger);
     }
 
     AccountPageRow LoginRow() const {
@@ -2642,10 +2702,14 @@ private:
         const int count = accountSignedIn_ ? static_cast<int>(SignedInRows.size()) : 1;
         ui_.FillRoundRect(left, AccountCardTop, right, AccountCardTop + (accountSignedIn_ ? 3 : 1) * AccountRowHeight,
             11.0f, palette.card);
+        ui_.DrawRoundRect(left + 0.5f, AccountCardTop + 0.5f, right - 0.5f,
+            AccountCardTop + (accountSignedIn_ ? 3 : 1) * AccountRowHeight - 0.5f, 10.5f, palette.cardBorder);
         if (accountSignedIn_) {
-            ui_.FillRect(left + 10.0f, RowTop(1), right - 10.0f, RowTop(1) + 0.75f, palette.divider);
-            ui_.FillRect(left + 10.0f, RowTop(MembershipRow), right - 10.0f, RowTop(MembershipRow) + 0.75f, palette.divider);
+            ui_.FillRect(left + 10.0f, RowTop(1), right - 10.0f, RowTop(1) + 0.75f, palette.subtleDivider);
+            ui_.FillRect(left + 10.0f, RowTop(MembershipRow), right - 10.0f, RowTop(MembershipRow) + 0.75f, palette.subtleDivider);
             ui_.FillRoundRect(left, LogoutTop, right, LogoutTop + AccountRowHeight, 11.0f, palette.card);
+            ui_.DrawRoundRect(left + 0.5f, LogoutTop + 0.5f, right - 0.5f, LogoutTop + AccountRowHeight - 0.5f,
+                10.5f, palette.cardBorder);
         }
         for (int i = 0; i < count; ++i) {
             const auto row = accountSignedIn_ ? SignedInRows[i] : LoginRow();
@@ -2683,14 +2747,18 @@ private:
     void PaintGeneral(float left, float right) {
         const Palette palette;
         const float cx = (left + right) / 2;
-        const auto card = D2D1::ColorF(0xF7F7F7);
+        const auto card = palette.card;
         ui_.FillRoundRect(left, GeneralTop, right, GeneralTop + GeneralHeroHeight, 11, card);
+        ui_.DrawRoundRect(left + 0.5f, GeneralTop + 0.5f, right - 0.5f, GeneralTop + GeneralHeroHeight - 0.5f,
+            10.5f, palette.cardBorder);
         DrawGeneralIcon(ui_.target.Get(), GeneralIcon::Gear, cx - 22, GeneralTop + 12, 44);
         ui_.Text(Tr(labels::General), ui_.hero.Get(), left, GeneralTop + 60, right, GeneralTop + 88, palette.text);
         ui_.Text(Tr(labels::GeneralDescription), ui_.noteCentered.Get(),
-            left + 30, GeneralTop + 85, right - 30, GeneralTop + 117, D2D1::ColorF(0x000000, 0.5f));
+            left + 30, GeneralTop + 85, right - 30, GeneralTop + 117, palette.secondary);
 
         ui_.FillRoundRect(left, GeneralRowsTop, right, GeneralRowsTop + 3 * GeneralRowHeight, 11, card);
+        ui_.DrawRoundRect(left + 0.5f, GeneralRowsTop + 0.5f, right - 0.5f,
+            GeneralRowsTop + 3 * GeneralRowHeight - 0.5f, 10.5f, palette.cardBorder);
         for (int i = 0; i < 3; ++i) {
             const float y = GeneralRowsTop + i * GeneralRowHeight;
             const float center = y + GeneralRowHeight / 2;
@@ -2706,6 +2774,8 @@ private:
             applicationSettings_ && !applicationSettingsBusy_);
 
         ui_.FillRoundRect(left, GeneralOptionsTop, right, GeneralOptionsBottom, 11.0f, card);
+        ui_.DrawRoundRect(left + 0.5f, GeneralOptionsTop + 0.5f, right - 0.5f, GeneralOptionsBottom - 0.5f,
+            10.5f, palette.cardBorder);
         ui_.Text(Tr(labels::Language), ui_.body.Get(), left + 10.0f, GeneralOptionsTop,
             right - 150.0f, GeneralOptionsTop + GeneralPreferenceRowHeight,
             applicationSettingsBusy_ ? palette.secondary : palette.text);
@@ -2713,7 +2783,7 @@ private:
         const float languagePillLeft = languagePillRight - 120.0f;
         const float languagePillTop = GeneralOptionsTop + (GeneralPreferenceRowHeight - 25.f) / 2;
         ui_.FillRoundRect(languagePillLeft, languagePillTop, languagePillRight,
-            languagePillTop + 25.0f, 8.0f, D2D1::ColorF(0xE9E9EB));
+            languagePillTop + 25.0f, 8.0f, palette.controlFill);
         ui_.Text(LanguageName().c_str(), ui_.detail.Get(), languagePillLeft + 8.0f,
             languagePillTop, languagePillRight - 23.0f, languagePillTop + 25.0f,
             applicationSettingsBusy_ ? palette.secondary : palette.text);
@@ -2751,6 +2821,7 @@ private:
             lume::remake::PaintGroupHeading(ui_, heading, left + 2, right, entry - GeneralHeadingHeight,
                 textRenderingLanguage_, false, false);
             ui_.FillRoundRect(left, entry, right, bottom, 11, card);
+            ui_.DrawRoundRect(left + 0.5f, entry + 0.5f, right - 0.5f, bottom - 0.5f, 10.5f, palette.cardBorder);
             ui_.Text(Tr(title), ui_.body.Get(), left + 10, entry, right - 32, bottom, palette.text);
             ui_.Disclosure(right, (entry + bottom) / 2);
             PaintFocus(row, left, entry, right, bottom);
@@ -2772,15 +2843,19 @@ private:
     void PaintAbout(float left, float right) {
         const Palette palette;
         const float centerX = (left + right) * 0.5f;
-        const auto card = D2D1::ColorF(0xF7F7F8);
+        const auto card = palette.card;
         ui_.FillRoundRect(left, GeneralTop, right, GeneralTop + AboutDeviceCardHeight,
             11.0f, card);
+        ui_.DrawRoundRect(left + 0.5f, GeneralTop + 0.5f, right - 0.5f,
+            GeneralTop + AboutDeviceCardHeight - 0.5f, 10.5f, palette.cardBorder);
         DrawGeneralIcon(ui_.target.Get(), GeneralIcon::Computer,
             centerX - AboutComputerIconSize / 2, GeneralTop + (AboutDeviceCardHeight - AboutComputerIconSize) / 2,
             AboutComputerIconSize);
 
         ui_.FillRoundRect(left, AboutDeviceRowsTop, right,
             AboutDeviceRowsTop + 4.0f * AboutRowHeight, 11.0f, card);
+        ui_.DrawRoundRect(left + 0.5f, AboutDeviceRowsTop + 0.5f, right - 0.5f,
+            AboutDeviceRowsTop + 4.0f * AboutRowHeight - 0.5f, 10.5f, palette.cardBorder);
         PaintAboutRow(Tr(labels::DeviceName), aboutInfo_.computer, left, AboutDeviceRowsTop, right);
         ui_.Divider(left, AboutDeviceRowsTop + AboutRowHeight, right);
         PaintAboutRow(Tr(labels::Processor), aboutInfo_.cpu, left,
@@ -2796,6 +2871,8 @@ private:
             right - 2.0f, AboutSystemRowsTop, palette.text);
         ui_.FillRoundRect(left, AboutSystemRowsTop, right,
             AboutSystemRowsTop + 2.0f * AboutRowHeight, 11.0f, card);
+        ui_.DrawRoundRect(left + 0.5f, AboutSystemRowsTop + 0.5f, right - 0.5f,
+            AboutSystemRowsTop + 2.0f * AboutRowHeight - 0.5f, 10.5f, palette.cardBorder);
         PaintAboutRow(Tr(labels::WindowsVersion), aboutInfo_.windows, left, AboutSystemRowsTop, right);
         ui_.Divider(left, AboutSystemRowsTop + AboutRowHeight, right);
         PaintAboutRow(Tr(labels::BuildNumber), aboutInfo_.build, left,
@@ -2804,10 +2881,11 @@ private:
 
     void PaintUpdates(float left, float right) {
         const Palette palette;
-        const auto card = D2D1::ColorF(0xF7F7F7);
+        const auto card = palette.card;
         const float bottom = UpdateFooterTop() + 46.f;
         ui_.Text(WindowTitle, ui_.semibold.Get(), left + 10, GeneralTop, right - 10, GeneralTop + 18, palette.text);
         ui_.FillRoundRect(left, VersionsTop, right, bottom, 11, card);
+        ui_.DrawRoundRect(left + 0.5f, VersionsTop + 0.5f, right - 0.5f, bottom - 0.5f, 10.5f, palette.cardBorder);
         for (int i = 0; i < 2; ++i) {
             const float y = VersionsTop + i * VersionRowHeight;
             ui_.Text(Tr(i == 0 ? labels::InstalledVersion : labels::LatestVersion), ui_.body.Get(),
@@ -2821,12 +2899,12 @@ private:
             const auto r = UpdateBounds(row, left, right);
             const bool enabled = UpdateEnabled(row);
             const bool primary = enabled && (row == DownloadRow || row == InstallRow);
-            ui_.FillRoundRect(r.left, r.top, r.right, r.bottom, 13, primary ? palette.selected : D2D1::ColorF(0xE6E6E6));
+            ui_.FillRoundRect(r.left, r.top, r.right, r.bottom, 13, primary ? palette.selected : palette.controlFill);
             ui_.Text(Tr(label), ui_.button.Get(), r.left, r.top, r.right, r.bottom,
                 !enabled ? palette.secondary : primary ? palette.white : palette.text);
             if (enabled) PaintFocus(row, r.left - 3, r.top - 3, r.right + 3, r.bottom + 3);
         };
-        const auto statusColor = updates_.Failed() ? D2D1::ColorF(0xBD342D) : palette.secondary;
+        const auto statusColor = updates_.Failed() ? palette.danger : palette.secondary;
         if (!updates_.Available()) {
             ui_.Text(Tr(updates_.status), ui_.body.Get(), left + 10, UpdateStatusTop, right - 108, bottom, statusColor);
         } else {
@@ -2855,6 +2933,7 @@ private:
             button(CheckRow, updates_.checking ? labels::Checking : labels::CheckUpdates);
         const auto pref = UpdateBounds(NotifyRow, left, right);
         ui_.FillRoundRect(left, pref.top, right, pref.bottom, 11, card);
+        ui_.DrawRoundRect(left + 0.5f, pref.top + 0.5f, right - 0.5f, pref.bottom - 0.5f, 10.5f, palette.cardBorder);
         ui_.Text(Tr(labels::UpdateNotify), ui_.body.Get(), left + 10, pref.top + 8, right - 60, pref.top + 29, palette.text);
         ui_.Text(Tr(labels::NotifyDescription), ui_.note.Get(), left + 10, pref.top + 28, right - 60, pref.bottom, palette.secondary);
         ui_.Toggle(right, (pref.top + pref.bottom) * .5f, updates_.notify, !UpdateEnabled(NotifyRow), 0x2001);
@@ -2945,7 +3024,7 @@ private:
         const bool moving = IsWindowVisible(hwnd_) && !IsIconic(hwnd_) && animationsEnabled_ &&
             (tour_.Moving(frameTime_) || wallpaperWindow_.Moving() || pageTransition_.Active(frameTime_) || navigationTop_.Active(frameTime_) ||
              navigationHeight_.Active(frameTime_) || navigationOpacity_.Active(frameTime_) ||
-             windowButtonHover_.Active(frameTime_) || updateHover_.Active(frameTime_) || ui_.HasAnimations(frameTime_) ||
+             updateHover_.Active(frameTime_) || ui_.HasAnimations(frameTime_) ||
              (activePage_ && activePage_->HasAnimations(frameTime_)));
         if (moving && !animationTimerRunning_)
             animationTimerRunning_ = SetTimer(hwnd_, AnimationTimer, 15, nullptr) != 0;
@@ -2999,7 +3078,7 @@ private:
         // Non-layered windows still use the EDIT's native cue banner.
         const bool sidebarCue = layered_ && searchSurface_.ShowCue(searchEdit_);
         const bool wallpaperCue = layered_ && wallpaperSearchSurface_.ShowCue(wallpaperSearchEdit_);
-        const auto cueColor = D2D1::ColorF(0x5E6066);
+        const auto cueColor = palette.secondary;
         ui_.target->SetTransform(D2D1::Matrix3x2F::Identity());
         const auto drawSearchText = [&](HWND edit, const wchar_t* value, D2D1_COLOR_F color) {
             RECT text{};
@@ -3063,8 +3142,8 @@ private:
     void PaintLocationNotice(const Palette& palette) {
         const auto b = Bounds();
         const float y = b.height - 40, button = b.right - 132;
-        ui_.FillRoundRect(b.left, y - 24, b.right, y + 24, 12, D2D1::ColorF(0xEFF5FF));
-        ui_.DrawRoundRect(b.left, y - 24, b.right, y + 24, 12, D2D1::ColorF(0xCCDFFF));
+        ui_.FillRoundRect(b.left, y - 24, b.right, y + 24, 12, palette.noticeFill);
+        ui_.DrawRoundRect(b.left, y - 24, b.right, y + 24, 12, palette.noticeBorder);
         ui_.Text(Tr(labels::LocationHint), ui_.body.Get(), b.left + 12, y - 18, button - 5, y + 18, palette.text);
         ui_.FillRoundRect(button, y - 14, b.right - 36, y + 14, 8, palette.selected);
         ui_.Text(Tr(labels::ChooseLocation), ui_.centered.Get(), button, y - 14, b.right - 36, y + 14, palette.white);
@@ -3076,25 +3155,32 @@ private:
     void PaintSettings(float width, float height, float sidebar, const Palette& palette) {
         ui_.FillRect(0.0f, 0.0f, sidebar, height, palette.sidebar);
         ui_.FillRect(sidebar - 0.5f, 0.0f, sidebar + 0.5f, height, palette.divider);
-        PaintWindowButtons();
+        ui_.Text(WindowTitle, ui_.title.Get(), 18.0f, 16.0f, sidebar - 12.0f, 44.0f, palette.text);
         ui_.FillRoundRect(10.0f, SearchTop - 1.0f, sidebar - 10.0f, SearchTop + SearchHeight,
             14.5f, palette.search);
-        if (searchFocused_)
+        if (searchFocused_) {
+            auto ring = palette.selected;
+            ring.a = 0.58f;
             ui_.DrawRoundRect(8.5f, SearchTop - 1.5f, sidebar - 8.5f, SearchTop + SearchHeight + 1.5f,
-                15.5f, D2D1::ColorF(0x3478F6, 0.58f), 2.5f);
+                15.5f, ring, 2.5f);
+        }
         DrawSearchIcon(17.0f, SearchTop + 7.0f);
         const float navigationHeight = NavigationHeight(height);
         PaintNavigationSelection(navigationHeight, sidebar);
         if (searchText_.empty()) PaintAccount(palette, sidebar);
         PaintNavigation(navigationHeight, sidebar);
         if (ShowUpdateReminder()) PaintUpdateReminder(height, sidebar, palette);
-        if (navigation_.Current()==Page::Guide) return;
+        if (navigation_.Current()==Page::Guide) {
+            PaintWindowButtons(width, palette);
+            return;
+        }
         if (activePage_ == &wallpaperPage_) {
             ui_.target->PushAxisAlignedClip(D2D1::RectF(sidebar, 0, width, height), D2D1_ANTIALIAS_MODE_ALIASED);
             wallpaperPage_.SetViewport(sidebar, wallpaperWindow_.Moving());
             wallpaperPage_.Paint(ui_, Bounds(), GetFocus() == hwnd_);
             ui_.target->SetTransform(D2D1::Matrix3x2F::Identity());
             ui_.target->PopAxisAlignedClip();
+            PaintWindowButtons(width, palette, wallpaperPage_.InPreview());
             return;
         }
         PaintToolbar(sidebar, width);
@@ -3117,7 +3203,7 @@ private:
         ui_.target->SetTransform(D2D1::Matrix3x2F::Identity());
         ui_.target->PopAxisAlignedClip();
         if (locationNotice_) PaintLocationNotice(palette);
-
+        PaintWindowButtons(width, palette);
     }
 
     LRESULT HitTest(LONG screenX, LONG screenY) const {
@@ -3127,9 +3213,8 @@ private:
         GetClientRect(hwnd_, &client);
         const UINT dpi = Dpi();
         if (!IsZoomed(hwnd_)) {
-            // The continuous curve clips most of the old 6 x 6 DIP resize targets.
-            const LONG corner = DipToPixelInt(15.0f, dpi);
-            const LONG border = DipToPixelInt(6.0f, dpi);
+            const LONG corner = DipToPixelInt(16.0f, dpi);
+            const LONG border = DipToPixelInt(8.0f, dpi);
             if (point.y < corner && point.x < corner) return HTTOPLEFT;
             if (point.y < corner && point.x >= client.right - corner) return HTTOPRIGHT;
             if (point.y >= client.bottom - corner && point.x < corner) return HTBOTTOMLEFT;
@@ -3141,16 +3226,17 @@ private:
         }
         const float dipX = static_cast<float>(point.x) * 96.0f / static_cast<float>(dpi);
         const float dipY = static_cast<float>(point.y) * 96.0f / static_cast<float>(dpi);
+        const float width = static_cast<float>(client.right) * 96.0f / static_cast<float>(dpi);
+        if (WindowButtonAt(dipX, dipY, width) >= 0) return HTCLIENT;
         if (tour_.Active() && tour_.Hit(dipX,dipY)!=Tour::Action::None) return HTCLIENT;
         if (activePage_ == &wallpaperPage_) {
             if (HitWallpaperSearch(dipX, dipY)) return HTCLIENT;
-            if (dipY < ToolbarHeight && dipX >= 86.f && !wallpaperPage_.Hit(Bounds(), dipX - SidebarDip(), dipY)) return HTCAPTION;
+            if (dipY < ToolbarHeight && !wallpaperPage_.Hit(Bounds(), dipX - SidebarDip(), dipY)) return HTCAPTION;
             return HTCLIENT;
         }
         const float sidebar = SidebarDip();
-        if (dipY < ToolbarHeight && dipX >= sidebar + 14.0f && dipX <= sidebar + 80.0f)
+        if (dipY < ToolbarHeight && dipX >= sidebar + 10.0f && dipX <= sidebar + 82.0f)
             return HTCLIENT;
-        if (dipY < 42.0f && dipX < 86.0f) return HTCLIENT;
         if (dipY < ToolbarHeight) return HTCAPTION;
         return HTCLIENT;
     }
@@ -3160,8 +3246,22 @@ private:
         const UINT dpi = Dpi();
         const float dipX = static_cast<float>(x) * 96.0f / static_cast<float>(dpi);
         const float dipY = static_cast<float>(y) * 96.0f / static_cast<float>(dpi);
-        if (tour_.Active() && !(dipY<=42.f && dipX<86.f)) {
+        RECT client{};
+        GetClientRect(hwnd_, &client);
+        const float width = static_cast<float>(client.right) * 96.0f / static_cast<float>(dpi);
+        const int captionButton = WindowButtonAt(dipX, dipY, width);
+        if (tour_.Active() && captionButton < 0) {
             TourClick(dipX,dipY);
+            return;
+        }
+        if (captionButton >= 0) {
+            if (captionButton == 0) {
+                SendMessageW(hwnd_, WM_SYSCOMMAND, SC_MINIMIZE, 0);
+            } else if (captionButton == 1) {
+                SendMessageW(hwnd_, WM_SYSCOMMAND, IsZoomed(hwnd_) ? SC_RESTORE : SC_MAXIMIZE, 0);
+            } else {
+                SendMessageW(hwnd_, WM_CLOSE, 0, 0);
+            }
             return;
         }
         if (nameEditor_.Click(dipX, dipY)) return;
@@ -3183,16 +3283,6 @@ private:
         if (activePage_ == &wallpaperPage_ && dipX < sidebar) wallpaperPage_.DismissOverlay();
         if (HitUpdateReminder(dipX, dipY)) {
             OpenUpdateReminder();
-            return;
-        }
-        if (dipY <= 42.0f && dipX < 86.0f) {
-            if (dipX < 38.0f) {
-                SendMessageW(hwnd_, WM_CLOSE, 0, 0);
-            } else if (dipX < 62.0f) {
-                ShowWindow(hwnd_, SW_MINIMIZE);
-            } else {
-                ShowWindow(hwnd_, IsZoomed(hwnd_) ? SW_RESTORE : SW_MAXIMIZE);
-            }
             return;
         }
         if (activePage_ == &wallpaperPage_ && dipX >= sidebar) {
@@ -3484,6 +3574,7 @@ private:
     UINT searchFontDpi_ = 0;
     std::string searchFontLanguage_;
     HBRUSH searchBrush_ = nullptr;
+    HBRUSH pageEditBrush_ = nullptr;
     lume::remake::SettingsCanvas ui_;
     std::string textRenderingLanguage_ = "zh-CN";
     lume::remake::RemakeUpdates updates_;
@@ -3528,7 +3619,7 @@ private:
     bool animationsEnabled_ = true, animationTimerRunning_ = false;
     MotionValue::TimePoint frameTime_{}, lastNavigationFrame_{};
     MotionValue pageTransition_{1.f}, navigationTop_, navigationHeight_, navigationOpacity_;
-    MotionValue windowButtonHover_{0.f};
+    int hoveredWindowButton_ = -1;
     MotionValue updateHover_{0.f};
     bool updateFocused_ = false;
     float pageDirection_ = 1.f;

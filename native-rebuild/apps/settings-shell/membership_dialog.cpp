@@ -17,9 +17,10 @@ constexpr UINT CheckoutDelay = 190;
 constexpr int Width = 680, Height = 464;
 constexpr int PlanTop = 84, PlanWidth = 124, PlanBottom = 201;
 constexpr int PlanLeft(int slot) { return 24 + 135 * slot; }
-constexpr int AccountLeft = 92, AccountRight = 416;
+constexpr int AccountLeft = 64, AccountRight = 416;
 constexpr float BadgeScale = .84f;
-constexpr int CloseX = 26, CloseY = 24, CloseHalf = 16;
+constexpr int CloseWidth = 46, CloseHeight = 32;
+constexpr int CloseLeft = Width - CloseWidth, CloseTop = 0;
 constexpr std::array Plans{"monthly", "yearly", "lifetime"};
 constexpr std::array VisualOrder{0, 1, 2};
 constexpr std::array Prices{L"2", L"8", L"15"};
@@ -365,10 +366,12 @@ INT_PTR MembershipDialog::Handle(HWND hwnd, UINT message, WPARAM wParam, LPARAM 
         Render();
         return TRUE;
     case WM_SETTINGCHANGE: {
+        Palette::RefreshFromSystem();
         BOOL animate = TRUE;
         SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &animate, 0);
         animationsEnabled_ = animate != FALSE;
         if (!animationsEnabled_) AnimateSelection(true);
+        Invalidate();
         return TRUE;
     }
     case WM_NCHITTEST: {
@@ -508,7 +511,7 @@ void MembershipDialog::Layout(UINT dpi) {
     set(GetDlgItem(window_, FreeList), FreeX, ListTop, ListWidth, 216);
     for (int slot = 0; slot < 3; ++slot)
         set(planButtons_[VisualOrder[slot]], PlanLeft(slot), PlanTop, PlanWidth, PlanBottom - PlanTop);
-    set(closeButton_, CloseX - CloseHalf, CloseY - CloseHalf, 2 * CloseHalf, 2 * CloseHalf);
+    set(closeButton_, CloseLeft, CloseTop, CloseWidth, CloseHeight);
     set(orderButton_, 449, 389, 192, 36);
     qrRect_ = {px(453), px(151), px(637), px(335)};
     if (font_) DeleteObject(font_);
@@ -691,16 +694,22 @@ void MembershipDialog::DrawScene() {
     };
     c.target->Clear(p.page);
 
-    c.FillEllipse(CloseX, CloseY, 7, 7, Color(0xFF5F57));
     const float hover = closeHover_.Value(now);
     if (hover > 0.f) {
-        c.SetBrush(D2D1::ColorF(0x68110C, .84f * hover));
-        c.target->DrawLine({23.2f, 21.2f}, {28.8f, 26.8f}, c.brush.Get(), 1.4f);
-        c.target->DrawLine({23.2f, 26.8f}, {28.8f, 21.2f}, c.brush.Get(), 1.4f);
+        c.FillRect(static_cast<float>(CloseLeft), static_cast<float>(CloseTop),
+            static_cast<float>(Width), static_cast<float>(CloseHeight), D2D1::ColorF(0xC42B1C, hover));
     }
-    if (focused(closeButton_)) c.DrawRoundRect(16, 14, 36, 34, 10, p.selected);
-    constexpr float avatar = 68;
-    const auto silhouette = Color(0x8E8E93);
+    const auto closeGlyph = Mix(p.text, p.white, hover);
+    const float closeCx = CloseLeft + CloseWidth * 0.5f;
+    const float closeCy = CloseTop + CloseHeight * 0.5f;
+    c.SetBrush(closeGlyph);
+    c.target->DrawLine({closeCx - 4.5f, closeCy - 4.5f}, {closeCx + 4.5f, closeCy + 4.5f}, c.brush.Get(), 1.2f);
+    c.target->DrawLine({closeCx - 4.5f, closeCy + 4.5f}, {closeCx + 4.5f, closeCy - 4.5f}, c.brush.Get(), 1.2f);
+    if (focused(closeButton_))
+        c.DrawRoundRect(static_cast<float>(CloseLeft) + 2.f, 2.f, static_cast<float>(Width) - 2.f,
+            static_cast<float>(CloseHeight) - 2.f, 4.f, p.selected);
+    constexpr float avatar = 40;
+    const auto silhouette = p.tertiary;
     c.FillEllipse(avatar, 41, 15, 15, p.card);
     c.FillEllipse(avatar, 36.95f, 4.2f, 4.2f, silhouette);
     c.FillRoundRect(avatar - 8.55f, 41.6f, avatar + 8.55f, 51.35f, 6.75f, silhouette);
@@ -717,17 +726,22 @@ void MembershipDialog::DrawScene() {
     const auto membershipStatus = membership::Status(memberActive_, expiresAt_, language_);
     c.Text(membershipStatus.c_str(), c.note.Get(), AccountLeft, 43, AccountRight, 63, memberActive_ ? gold : p.secondary);
 
+    const auto selectedCardTint = p.dark ? Color(0x3B3325) : Color(0xFFFAEF);
+    const auto hoverCardTint = p.dark ? Color(0x3A3A40) : Color(0xEDE7DF);
     for (int slot = 0; slot < 3; ++slot) {
         const auto index = VisualOrder[slot];
         const float x = static_cast<float>(PlanLeft(slot));
         const float amount = selection_[index].Value(now);
-        auto fill = Mix(p.card, Color(0xFFFAEF), amount);
+        auto fill = Mix(p.card, selectedCardTint, amount);
         if (hover_ == PlanBase + index && IsWindowEnabled(planButtons_[index]))
-            fill = Mix(fill, Color(0xEDE7DF), .4f);
+            fill = Mix(fill, hoverCardTint, .4f);
         c.FillRoundRect(x, PlanTop, x + PlanWidth, PlanBottom, 13, fill);
         if (amount > 0.f)
             c.DrawRoundRect(x + .75f, PlanTop + .75f, x + PlanWidth - .75f, PlanBottom - .75f,
                 12.25f, Mix(fill, Color(0xCD9642), amount), 1.5f);
+        else
+            c.DrawRoundRect(x + .5f, PlanTop + .5f, x + PlanWidth - .5f, PlanBottom - .5f,
+                12.5f, p.cardBorder);
         if (index == plan) {
             c.FillEllipse(x + 108, 100, 7, 7, gold);
             Check(c, x + 104, 96, 8, p.white, 1.5f);
@@ -766,8 +780,8 @@ void MembershipDialog::DrawScene() {
     c.target->SetTransform(D2D1::Matrix3x2F::Scale(1.3f, 1.3f, {545, 128}) * previous);
     c.Text(price.c_str(), c.hero.Get(), 490, 110, 600, 146, p.text);
     c.target->SetTransform(previous);
-    c.FillRoundRect(449, 147, 641, 339, 12, p.white);
     const bool displayCode = CanDisplayCode();
+    c.FillRoundRect(449, 147, 641, 339, 12, displayCode ? p.white : p.controlSurface);
     if (state_ == "verifying" || syncing) {
         c.FillEllipse(545, 243, 32, 32, Color(0xFFF5E6));
         c.SetBrush(gold);

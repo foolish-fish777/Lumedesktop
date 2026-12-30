@@ -218,7 +218,7 @@ void Scenario() {
     const auto fresh = Read(files, path);
     Check(fresh.enabled && fresh.screen == -1 && fresh.screenIdentity.empty() && fresh.edge == dock::Edge::Bottom &&
         fresh.positionMode == dock::PositionCenter && fresh.positionOffset == 0 && fresh.bottomOffset == 0 &&
-        !fresh.transparent && !fresh.frosted && !fresh.acrylic && !fresh.reflection && fresh.iconSpacing == 10 &&
+        !fresh.transparent && fresh.frosted && !fresh.acrylic && !fresh.reflection && !fresh.showStartMenu && fresh.iconSpacing == 10 &&
         fresh.iconScale == 100 && fresh.launchpadEnabled && fresh.launchpadScale == 100 && fresh.launchpadIconScale == 100 &&
         fresh.animation && fresh.animationDuration == 400 && fresh.animateRestore && fresh.animateLaunch && fresh.animateClose &&
         fresh.summonEnabled && fresh.summonMode == dock::SummonMode::Shortcut && fresh.summonShortcutCode == 0 &&

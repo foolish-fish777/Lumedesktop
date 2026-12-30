@@ -1,9 +1,78 @@
 #include "apps/settings-shell/ui/settings_canvas.h"
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cwchar>
 
 namespace lume::remake {
+namespace {
+bool QueryAppsDarkTheme() {
+    DWORD value = 1;
+    DWORD bytes = sizeof(value);
+    if (RegGetValueW(HKEY_CURRENT_USER,
+                     L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",
+                     L"AppsUseLightTheme", RRF_RT_REG_DWORD, nullptr, &value, &bytes) != ERROR_SUCCESS)
+        return false;
+    return value == 0;
+}
+
+std::atomic<int>& DarkThemeState() {
+    static std::atomic<int> state{-1};
+    return state;
+}
+}
+
+bool Palette::IsDark() {
+    int state = DarkThemeState().load(std::memory_order_relaxed);
+    if (state < 0) {
+        const bool dark = QueryAppsDarkTheme();
+        DarkThemeState().store(dark ? 1 : 0, std::memory_order_relaxed);
+        return dark;
+    }
+    return state != 0;
+}
+
+bool Palette::RefreshFromSystem() {
+    const bool previous = IsDark();
+    const bool next = QueryAppsDarkTheme();
+    DarkThemeState().store(next ? 1 : 0, std::memory_order_relaxed);
+    return previous != next;
+}
+
+void Palette::SetDarkOverride(bool dark) {
+    DarkThemeState().store(dark ? 1 : 0, std::memory_order_relaxed);
+}
+
+Palette::Palette() {
+    if (!IsDark()) return;
+    dark = true;
+    sidebar = D2D1::ColorF(0x252528);
+    page = D2D1::ColorF(0x1C1C1E);
+    text = D2D1::ColorF(0xF5F5F7);
+    secondary = D2D1::ColorF(0x98989F);
+    tertiary = D2D1::ColorF(0x6E6E73);
+    divider = D2D1::ColorF(0x38383C);
+    search = D2D1::ColorF(0x323237);
+    selected = D2D1::ColorF(0x0A84FF);
+    card = D2D1::ColorF(0x2A2A2E);
+    white = D2D1::ColorF(1.0f, 1.0f, 1.0f);
+    cardBorder = D2D1::ColorF(0xFFFFFF, 0.075f);
+    controlFill = D2D1::ColorF(0x3A3A40);
+    controlSurface = D2D1::ColorF(0x222226);
+    track = D2D1::ColorF(0x48484D);
+    subtleDivider = D2D1::ColorF(0xFFFFFF, 0.09f);
+    inactiveSelected = D2D1::ColorF(0x3A3A3F);
+    popupSurface = D2D1::ColorF(0x2C2C30);
+    popupBorder = D2D1::ColorF(0xFFFFFF, 0.14f);
+    captionHover = D2D1::ColorF(0xFFFFFF, 0.08f);
+    danger = D2D1::ColorF(0xFF453A);
+    noticeFill = D2D1::ColorF(0x1D2C44);
+    noticeBorder = D2D1::ColorF(0x2D4C7C);
+    editTextRgb = RGB(245, 245, 247);
+    sidebarEditBgRgb = RGB(50, 50, 55);
+    pageEditBgRgb = RGB(34, 34, 38);
+}
+
 void SettingsCanvas::Reset() {
     resetIcon_.Reset();
     brush.Reset();
@@ -355,9 +424,13 @@ float SettingsCanvas::TextWidth(const std::wstring& value, IDWriteTextFormat* fo
 }
 
 void SettingsCanvas::IntroductionPanel(D2D1_RECT_F r) {
-    FillRoundRect(r.left,r.top+2,r.right,r.bottom+2,22,D2D1::ColorF(0x344266,.12f));
-    FillRoundRect(r.left,r.top,r.right,r.bottom,22,D2D1::ColorF(0xF4F4F7,.94f));
-    DrawRoundRect(r.left+.5f,r.top+.5f,r.right-.5f,r.bottom-.5f,21.5f,D2D1::ColorF(0xFFFFFF,.85f));
+    const Palette palette;
+    FillRoundRect(r.left,r.top+2,r.right,r.bottom+2,22,
+        palette.dark ? D2D1::ColorF(0x000000,.34f) : D2D1::ColorF(0x344266,.12f));
+    FillRoundRect(r.left,r.top,r.right,r.bottom,22,
+        palette.dark ? D2D1::ColorF(0x242428,.96f) : D2D1::ColorF(0xF5F5F7,.95f));
+    DrawRoundRect(r.left+.5f,r.top+.5f,r.right-.5f,r.bottom-.5f,21.5f,
+        palette.dark ? D2D1::ColorF(0xFFFFFF,.12f) : D2D1::ColorF(0xFFFFFF,.85f));
 }
 
 void SettingsCanvas::Text(const wchar_t* text, IDWriteTextFormat* format, float left, float top,
@@ -416,8 +489,9 @@ void SettingsCanvas::EditableValue(const wchar_t* value, float left, float right
 }
 
 void SettingsCanvas::Disclosure(float right, float center) {
+    const Palette palette;
     const auto tip = D2D1::Point2F(right - 10.5f, center);
-    SetBrush(D2D1::ColorF(0x000000, 0.25f));
+    SetBrush(palette.dark ? D2D1::ColorF(0xFFFFFF, 0.32f) : D2D1::ColorF(0x000000, 0.25f));
     for (const float offset : {-4.5f, 4.5f})
         target->DrawLine(D2D1::Point2F(right - 15, center + offset), tip, brush.Get(), 1.5f);
 }
@@ -447,8 +521,9 @@ void SettingsCanvas::Toggle(float right, float center, bool enabled, bool busy, 
         motion.paintedPosition = position;
         motion.paintedColor = color;
     }
-    const auto off = D2D1::ColorF(0xDCDCDC);
-    const auto on = D2D1::ColorF(0x007AFF);
+    const Palette palette;
+    const auto off = palette.track;
+    const auto on = palette.selected;
     constexpr float trackWidth = 40.0f;
     constexpr float trackHeight = 22.0f;
     constexpr float thumbRadius = 8.0f;
@@ -459,7 +534,7 @@ void SettingsCanvas::Toggle(float right, float center, bool enabled, bool busy, 
             off.g + (on.g - off.g) * color, off.b + (on.b - off.b) * color));
     const float knob = trackLeft + trackHeight / 2 +
         (trackWidth - trackHeight) * position;
-    FillEllipse(knob, center, thumbRadius, thumbRadius, Palette{}.white);
+    FillEllipse(knob, center, thumbRadius, thumbRadius, palette.white);
 }
 
 void SettingsCanvas::Segmented(float left, float top, float right, float bottom,
@@ -490,10 +565,10 @@ void SettingsCanvas::Segmented(float left, float top, float right, float bottom,
     const float selectionLeft = left + step * position;
     const float selectionRight = selectionLeft + width;
     const float radius = std::min((bottom - top) / 2.f, width / 2.f);
-    FillRoundRect(selectionLeft, top, selectionRight, bottom, radius, D2D1::ColorF(0x2399FA));
+    FillRoundRect(selectionLeft, top, selectionRight, bottom, radius, palette.selected);
     if (width > 2.f && bottom - top > 2.f)
         DrawRoundRect(selectionLeft + 1.f, top + 1.f, selectionRight - 1.f, bottom - 1.f,
-            std::max(0.f, radius - 1.f), D2D1::ColorF(0xFFFFFF, .28f));
+            std::max(0.f, radius - 1.f), D2D1::ColorF(0xFFFFFF, palette.dark ? .18f : .28f));
     if (focused)
         DrawRoundRect(selectionLeft - 2.f, top - 2.f, selectionRight + 2.f, bottom + 2.f,
             radius + 2.f, palette.selected, 1.5f);
@@ -520,6 +595,6 @@ void SettingsCanvas::Segmented(float left, float top, float right, float bottom,
 }
 
 void SettingsCanvas::Divider(float left, float y, float right) {
-    FillRect(left + 10, y - 0.5f, right - 10, y + 0.5f, D2D1::ColorF(0x000000, 0.08f));
+    FillRect(left + 10, y - 0.5f, right - 10, y + 0.5f, Palette{}.subtleDivider);
 }
 }

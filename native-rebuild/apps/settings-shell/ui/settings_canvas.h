@@ -1,5 +1,6 @@
 #pragma once
 #include "apps/settings-shell/ui/motion.h"
+#include <windows.h>
 #include <d2d1.h>
 #include <dwrite_2.h>
 #include <wincodec.h>
@@ -11,16 +12,37 @@
 
 namespace lume::remake {
 struct Palette {
-    D2D1_COLOR_F sidebar = D2D1::ColorF(236.0f / 255.0f, 235.0f / 255.0f, 236.0f / 255.0f);
-    D2D1_COLOR_F page = D2D1::ColorF(1.0f, 1.0f, 1.0f);
-    D2D1_COLOR_F text = D2D1::ColorF(0x242428);
-    D2D1_COLOR_F secondary = D2D1::ColorF(0x77777C);
-    D2D1_COLOR_F tertiary = D2D1::ColorF(0x929297);
-    D2D1_COLOR_F divider = D2D1::ColorF(0xD8D7DA);
-    D2D1_COLOR_F search = D2D1::ColorF(0xE2E1E4);
-    D2D1_COLOR_F selected = D2D1::ColorF(0x3478F6);
-    D2D1_COLOR_F card = D2D1::ColorF(0xF7F7F8);
+    Palette();
+    static bool IsDark();
+    static bool RefreshFromSystem();
+    static void SetDarkOverride(bool dark);
+
+    bool dark = false;
+    D2D1_COLOR_F sidebar = D2D1::ColorF(0xEBEBF0);
+    D2D1_COLOR_F page = D2D1::ColorF(0xF5F5F7);
+    D2D1_COLOR_F text = D2D1::ColorF(0x1D1D1F);
+    D2D1_COLOR_F secondary = D2D1::ColorF(0x6E6E73);
+    D2D1_COLOR_F tertiary = D2D1::ColorF(0x8E8E93);
+    D2D1_COLOR_F divider = D2D1::ColorF(0xD8D8DE);
+    D2D1_COLOR_F search = D2D1::ColorF(0xE1E1E6);
+    D2D1_COLOR_F selected = D2D1::ColorF(0x007AFF);
+    D2D1_COLOR_F card = D2D1::ColorF(0xFFFFFF);
     D2D1_COLOR_F white = D2D1::ColorF(1.0f, 1.0f, 1.0f);
+    D2D1_COLOR_F cardBorder = D2D1::ColorF(0x000000, 0.06f);
+    D2D1_COLOR_F controlFill = D2D1::ColorF(0xE6E6EC);
+    D2D1_COLOR_F controlSurface = D2D1::ColorF(0xFFFFFF);
+    D2D1_COLOR_F track = D2D1::ColorF(0xD2D2D7);
+    D2D1_COLOR_F subtleDivider = D2D1::ColorF(0x000000, 0.075f);
+    D2D1_COLOR_F inactiveSelected = D2D1::ColorF(0xD6D6DC);
+    D2D1_COLOR_F popupSurface = D2D1::ColorF(0xFBFBFD);
+    D2D1_COLOR_F popupBorder = D2D1::ColorF(0x000000, 0.12f);
+    D2D1_COLOR_F captionHover = D2D1::ColorF(0x000000, 0.06f);
+    D2D1_COLOR_F danger = D2D1::ColorF(0xD9382E);
+    D2D1_COLOR_F noticeFill = D2D1::ColorF(0xEDF4FF);
+    D2D1_COLOR_F noticeBorder = D2D1::ColorF(0xC4DCFF);
+    COLORREF editTextRgb = RGB(29, 29, 31);
+    COLORREF sidebarEditBgRgb = RGB(225, 225, 230);
+    COLORREF pageEditBgRgb = RGB(255, 255, 255);
 };
 
 // One set of DPI-aware rendering resources per settings window. Pages borrow

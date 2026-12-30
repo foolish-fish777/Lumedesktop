@@ -14,8 +14,8 @@ struct Preferences {
     bool reserveWorkArea = true;
     bool hideFullscreen = true;
     Material material = Material::Frosted;
-    bool wallpaperShortcut = true;
-    bool widgetShortcut = true;
+    bool wallpaperShortcut = false;
+    bool widgetShortcut = false;
 };
 bool operator==(const Preferences&, const Preferences&) noexcept;
 bool operator!=(const Preferences&, const Preferences&) noexcept;

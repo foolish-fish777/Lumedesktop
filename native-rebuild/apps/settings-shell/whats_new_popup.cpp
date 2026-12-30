@@ -125,7 +125,8 @@ private:
     int HitButton(int x, int y) const {
         const float scale = dpi_ / 96.f;
         const float horizontal = x / scale, vertical = y / scale;
-        if (std::hypot(horizontal - 19, vertical - 20) <= 9.f) return 2;
+        if (horizontal >= WindowWidth - 42.f && horizontal <= WindowWidth - 6.f &&
+            vertical >= 6.f && vertical <= 34.f) return 2;
         if (vertical < 384.f || vertical > 414.f) return -1;
         if (horizontal >= 20.f && horizontal <= 124.f) return 0;
         if (horizontal >= 328.f && horizontal <= 440.f) return 1;
@@ -133,26 +134,34 @@ private:
     }
 
     void DrawSlide(int page, float offset) {
+        const Palette palette;
         const auto& slide = WhatsNewSlides[static_cast<std::size_t>(page)];
         canvas_.target->SetTransform(D2D1::Matrix3x2F::Translation(offset, 0));
         DrawGeneralIcon(canvas_.target.Get(), slide.icon, WindowWidth * .5f - 38, 96, 76);
         canvas_.Text(slide.title.For(language_), host_.hero.Get(), 12, 184,
-            WindowWidth - 12, 219, D2D1::ColorF(0x242428));
+            WindowWidth - 12, 219, palette.text);
         canvas_.Text(slide.description.For(language_), canvas_.noteCentered.Get(), 39, 216,
-            WindowWidth - 39, 255, D2D1::ColorF(0x646467));
+            WindowWidth - 39, 255, palette.secondary);
     }
 
     void Draw(MotionValue::TimePoint now) {
+        const Palette palette;
         const float width = WindowWidth, height = WindowHeight;
         const auto color = [](UINT32 rgb, float alpha = 1.f) {
             return D2D1::ColorF(rgb, alpha);
         };
         canvas_.IntroductionPanel(D2D1::RectF(1,1,width-1,height-2));
-        canvas_.FillEllipse(19, 20, 7, 7, color(hover_ == 2 ? 0xec4b45 : 0xff5f57));
-        if (hover_ == 2) canvas_.Text(L"×", canvas_.centered.Get(), 10, 11, 28, 29, color(0x651a17));
+        const float closeLeft = width - 42.f, closeRight = width - 6.f;
+        if (hover_ == 2)
+            canvas_.FillRoundRect(closeLeft, 6.f, closeRight, 34.f, 8.f, color(0xC42B1C));
+        const auto closeGlyph = hover_ == 2 ? palette.white : palette.secondary;
+        const float closeCx = (closeLeft + closeRight) * .5f, closeCy = 20.f;
+        canvas_.SetBrush(closeGlyph);
+        canvas_.target->DrawLine({closeCx - 4.5f, closeCy - 4.5f}, {closeCx + 4.5f, closeCy + 4.5f}, canvas_.brush.Get(), 1.25f);
+        canvas_.target->DrawLine({closeCx - 4.5f, closeCy + 4.5f}, {closeCx + 4.5f, closeCy - 4.5f}, canvas_.brush.Get(), 1.25f);
         const auto heading = Text{L"Lume 新功能", L"Lume 新功能", L"Lume What’s New"};
-        canvas_.Text(heading.For(language_), canvas_.centered.Get(), 85, 7, width - 85, 33, color(0x28252e));
-        canvas_.Text(version_.c_str(), canvas_.detail.Get(), width - 85, 7, width - 20, 33, color(0x74747a));
+        canvas_.Text(heading.For(language_), canvas_.centered.Get(), 85, 7, width - 85, 33, palette.text);
+        canvas_.Text(version_.c_str(), canvas_.detail.Get(), width - 120, 7, width - 48, 33, palette.secondary);
         const float position = pagePosition_.Value(now);
         paintedPagePosition_ = position;
         const int first = static_cast<int>(std::floor(position));
@@ -166,31 +175,32 @@ private:
         const float dotCenter = width * .5f - (static_cast<float>(WhatsNewSlides.size()) - 1) * 8.f;
         for (std::size_t index = 0; index < WhatsNewSlides.size(); ++index) {
             const float emphasis = 1.f - std::min(1.f, std::abs(position - static_cast<float>(index)));
-            const auto channel = [emphasis](float idle, float selected) {
-                return (idle + (selected - idle) * emphasis) / 255.f;
-            };
-            canvas_.FillEllipse(dotCenter + static_cast<float>(index) * 16.f, 380, 3.2f, 3.2f,
-                D2D1::ColorF(channel(191, 36), channel(192, 36), channel(196, 40)));
+            const auto dotColor = D2D1::ColorF(
+                palette.tertiary.r + (palette.text.r - palette.tertiary.r) * emphasis,
+                palette.tertiary.g + (palette.text.g - palette.tertiary.g) * emphasis,
+                palette.tertiary.b + (palette.text.b - palette.tertiary.b) * emphasis);
+            canvas_.FillEllipse(dotCenter + static_cast<float>(index) * 16.f, 380, 3.2f, 3.2f, dotColor);
         }
 
         const float buttonTop = 384, buttonBottom = 414;
-        canvas_.FillRoundRect(20, buttonTop, 124, buttonBottom, 15, color(hover_ == 0 ? 0xd6d6dc : 0xe4e4e7));
+        canvas_.FillRoundRect(20, buttonTop, 124, buttonBottom, 15,
+            hover_ == 0 ? palette.divider : palette.controlFill);
         const auto hide = Text{L"不再显示", L"不再顯示", L"Don’t show again"};
         canvas_.Text(hide.For(language_), language_ == "en" ? canvas_.noteCentered.Get() : canvas_.centered.Get(), 20, buttonTop, 124, buttonBottom,
-            color(0x28252e));
+            palette.text);
         const float right = width - 20.f;
         canvas_.FillRoundRect(right - 112, buttonTop, right, buttonBottom, 15,
-            color(hover_ == 1 ? 0x056bdd : 0x1685f8));
+            hover_ == 1 ? color(0x056bdd) : palette.selected);
         const auto action = page_ + 1 == static_cast<int>(WhatsNewSlides.size())
             ? Text{L"完成", L"完成", L"Done"}
             : Text{L"继续", L"繼續", L"Continue"};
         canvas_.Text(action.For(language_), canvas_.centered.Get(), right - 112, buttonTop,
-            right, buttonBottom, color(0xffffff));
+            right, buttonBottom, palette.white);
         if (saveFailed_) {
             const auto error = Text{L"无法保存更新提示设置，请重试。", L"無法儲存更新提示設定，請重試。",
                 L"Could not save this preference. Try again."};
             canvas_.Text(error.For(language_), canvas_.noteCentered.Get(), 40, 315,
-                width - 40, 354, color(0xc6342b));
+                width - 40, 354, palette.danger);
         }
     }
 
@@ -282,7 +292,17 @@ private:
         case WM_TIMER:
             if (wParam == FrameTimer) self->Render();
             return 0;
+        case WM_NCHITTEST: {
+            POINT point{GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)};
+            ScreenToClient(hwnd, &point);
+            const float scale = self->dpi_ / 96.f;
+            const float vertical = point.y / scale;
+            if (vertical >= 0.f && vertical < 36.f && self->HitButton(point.x, point.y) < 0)
+                return HTCAPTION;
+            return HTCLIENT;
+        }
         case WM_SETTINGCHANGE:
+            Palette::RefreshFromSystem();
             self->RefreshMotionPreference();
             self->Render();
             return 0;

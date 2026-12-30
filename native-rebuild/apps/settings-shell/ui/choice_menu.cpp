@@ -317,13 +317,14 @@ private:
         target->Clear(D2D1::ColorF(0x000000u, 0.f));
         target->SetTransform(D2D1::Matrix3x2F::Translation(0.f,
             above_ ? currentHeight_ - height_ : 0.f));
+        const Palette palette;
         for (float inset = 0.f; inset < Shadow; inset += 1.f)
             canvas_.FillRoundRect(inset, inset + 1.f, width_ - inset, height_ - inset,
-                12.f, D2D1::ColorF(0x000000, .012f));
+                12.f, D2D1::ColorF(0x000000, palette.dark ? .028f : .012f));
         canvas_.FillRoundRect(Shadow, Shadow, width_ - Shadow, height_ - Shadow,
-            8.f, D2D1::ColorF(0xFCFCFC));
+            8.f, palette.popupSurface);
         canvas_.DrawRoundRect(Shadow + .5f, Shadow + .5f, width_ - Shadow - .5f,
-            height_ - Shadow - .5f, 7.5f, D2D1::ColorF(0x000000, .13f));
+            height_ - Shadow - .5f, 7.5f, palette.popupBorder);
         if (commit_) {
             canvas_.Text(title_.c_str(),canvas_.semibold.Get(),Shadow+14,Shadow+7,width_-Shadow-12,Shadow+28,Palette{}.text);
             canvas_.Text(hint_.c_str(),canvas_.note.Get(),Shadow+14,Shadow+30,width_-Shadow-13,Shadow+65,Palette{}.secondary);
@@ -333,8 +334,10 @@ private:
         const float top = Shadow + Padding + heading_;
         if (hoverAlpha_ > .001f) {
             const float rowY = top + hoverY_ - scroll_;
+            auto hoverColor = palette.selected;
+            hoverColor.a = (palette.dark ? .24f : .14f) * hoverAlpha_;
             canvas_.FillRoundRect(Shadow + 4.f, rowY + 1.f, width_ - Shadow - 4.f,
-                rowY + RowHeight - 1.f, 5.f, D2D1::ColorF(0x3478F6, .14f * hoverAlpha_));
+                rowY + RowHeight - 1.f, 5.f, hoverColor);
         }
         const int first = std::max(0, static_cast<int>(scroll_ / RowHeight));
         const int last = std::min(static_cast<int>(options_.size()),
@@ -365,7 +368,7 @@ private:
             const float position = scroll_ / (static_cast<float>(options_.size()) * RowHeight - viewport_);
             canvas_.FillRoundRect(width_ - Shadow - 6.f, top + 2.f + (track - thumb) * position,
                 width_ - Shadow - 3.f, top + 2.f + (track - thumb) * position + thumb, 1.5f,
-                D2D1::ColorF(0x000000, .25f));
+                palette.dark ? D2D1::ColorF(0xFFFFFF, .28f) : D2D1::ColorF(0x000000, .25f));
         }
         target->SetTransform(D2D1::Matrix3x2F::Identity());
         const HRESULT drawn = target->EndDraw();

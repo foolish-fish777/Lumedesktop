@@ -47,6 +47,8 @@ const dock::Preferences& DockController::Defaults() {
     static const auto defaults = [] {
         dock::Preferences prefs;
         prefs.enabled = true;
+        prefs.frosted = true;
+        prefs.showStartMenu = false;
         prefs.animation = true;
         prefs.summonEnabled = true;
         prefs.summonShortcutCode = 0;

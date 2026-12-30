@@ -31,9 +31,10 @@ struct Files final : settings::IFileStore {
 };
 void Codec() {
     const Preferences defaults;
-    Check(defaults.enabled && defaults.allDisplays && defaults.applicationMenus && defaults.wallpaperShortcut &&
-        defaults.reserveWorkArea && defaults.hideFullscreen && defaults.material == Material::Frosted,
-        "new profiles enable the top bar and use the frosted appearance");
+    Check(defaults.enabled && defaults.allDisplays && defaults.applicationMenus && !defaults.wallpaperShortcut &&
+        !defaults.widgetShortcut && defaults.reserveWorkArea && defaults.hideFullscreen &&
+        defaults.material == Material::Frosted,
+        "new profiles enable the top bar and use the clean frosted macOS appearance");
     for (unsigned bits = 0; bits < 128; ++bits) for (const auto material :
         {Material::Automatic, Material::Transparent, Material::Frosted, Material::Liquid}) {
         const Preferences original{(bits&1)!=0, (bits&2)!=0, (bits&4)!=0, (bits&8)!=0, (bits&16)!=0, material, (bits&32)!=0, (bits&64)!=0};
@@ -46,12 +47,13 @@ void Codec() {
         Preferences before{true,false,false,false,false}, out = before;
         Check(!menu_bar::Decode(text, out) && out == before, "invalid input must not publish partial preferences");
     };
-    Check(doc["version"] == 4 && doc["preferences"]["material"] == "frosted" && doc["preferences"]["wallpaperShortcut"] == true,
-        "all newly saved profiles explicitly include the shortcut");
+    Check(doc["version"] == 4 && doc["preferences"]["material"] == "frosted" && doc["preferences"]["wallpaperShortcut"] == false &&
+        doc["preferences"]["widgetShortcut"] == false,
+        "all newly saved profiles explicitly include clean shortcut defaults");
     auto newer = doc; newer["version"] = 5; reject(newer.dump());
     auto v3 = doc; v3["version"] = 3; v3["preferences"].erase("widgetShortcut");
     Preferences upgraded;
-    Check(menu_bar::Decode(v3.dump(), upgraded) && upgraded.widgetShortcut, "v3 enables the new widget shortcut");
+    Check(menu_bar::Decode(v3.dump(), upgraded) && !upgraded.widgetShortcut, "v3 defaults widget shortcut to off");
     auto badWidget = doc; badWidget["preferences"]["widgetShortcut"] = 1; reject(badWidget.dump());
     auto badShortcut = doc; badShortcut["preferences"]["wallpaperShortcut"] = 1; reject(badShortcut.dump());
     auto v2 = doc; v2["preferences"].erase("wallpaperShortcut"); reject(v2.dump());
@@ -59,9 +61,9 @@ void Codec() {
     v2["preferences"]["applicationMenus"] = false;
     v2["preferences"]["material"] = "transparent";
     Preferences restored;
-    Check(menu_bar::Decode(v2.dump(), restored) && restored.wallpaperShortcut &&
+    Check(menu_bar::Decode(v2.dump(), restored) && !restored.wallpaperShortcut &&
         !restored.applicationMenus && restored.material == Material::Transparent,
-        "existing users keep their wallpaper shortcut and other preferences");
+        "existing users retain their other preferences with clean shortcut defaults");
     auto floating = doc; floating["version"] = 2.0; reject(floating.dump());
     auto extra = doc; extra["profile"] = "future"; reject(extra.dump());
     auto missing = doc; missing["preferences"].erase("enabled"); reject(missing.dump());

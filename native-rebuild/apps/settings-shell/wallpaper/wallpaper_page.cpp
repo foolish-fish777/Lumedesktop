@@ -13,7 +13,8 @@ using D2D1::Point2F;
 using D2D1::RectF;
 using Microsoft::WRL::ComPtr;
 using Rect = D2D1_RECT_F;
-constexpr float Top = 66.f;
+constexpr float HeaderShift = 20.f;
+constexpr float Top = 86.f;
 constexpr std::size_t PageSize = 36;
 constexpr unsigned Paper = 0xFFFFFF;
 constexpr float CardRadius = 17.f;
@@ -132,7 +133,7 @@ struct WallpaperPage::Layout {
 Rect WallpaperPage::SearchRect(PageBounds b) const {
     const Layout l(b,*this);
     const float end = std::min(l.left + 262.f, l.tabLeft - 10.f);
-    return RectF(l.left, 17.f, end, 50.f);
+    return RectF(l.left, 17.f + HeaderShift, end, 50.f + HeaderShift);
 }
 
 void WallpaperPage::GuideTab(bool mine) {
@@ -604,7 +605,7 @@ void WallpaperPage::Button(SettingsCanvas& c, Action action, Rect r, labels::Tex
     const std::string& id, bool primary, bool overlay) {
     const Palette p;
     const auto fill = overlay ? ColorF(primary ? 0x307BE6 : 0x344B68, .92f) :
-        primary ? p.selected : ColorF(0xEFF1F4);
+        primary ? p.selected : p.controlFill;
     c.FillRoundRect(r.left, r.top, r.right, r.bottom, 7.f, fill);
     c.Text(Tr(label), overlay ? c.noteCentered.Get() : c.button.Get(),
         r.left + 1, r.top, r.right - 1, r.bottom, overlay || primary ? p.white : p.text);
@@ -617,17 +618,17 @@ void WallpaperPage::PaintHeader(SettingsCanvas& c, const Layout& l) {
     if (!detail_) {
         const auto field = SearchRect(l.bounds);
         const auto surface = [&](Rect r, float radius, bool focused = false) {
-            c.FillRoundRect(r.left,r.top,r.right,r.bottom,radius,p.white);
+            c.FillRoundRect(r.left,r.top,r.right,r.bottom,radius,p.controlSurface);
             c.DrawRoundRect(r.left,r.top,r.right,r.bottom,radius,
-                focused ? p.selected : ColorF(0x6C8B8A,.17f), focused ? 1.6f : 1.f);
+                focused ? p.selected : p.cardBorder, focused ? 1.6f : 1.f);
         };
         surface(RectF(field.left,y+field.top,field.right,y+field.bottom),10,searchFocused_);
         c.Text(L"\uE721",c.accountGlyph.Get(),field.left+4,y+field.top,field.left+29,y+field.bottom,p.secondary);
         if (picking_) {
-            const auto done = RectF(l.right - 76.f,y+17,l.right,y+50);
+            const auto done = RectF(l.right - 76.f,y+17+HeaderShift,l.right,y+50+HeaderShift);
             if (done.left - field.right > 220.f)
-                c.Text(Tr(w::SelectForPlaylist),c.centered.Get(),field.right+8,y+16,done.left-48,y+51,p.text);
-            const auto tool = RectF(done.left-41,y+17,done.left-8,y+50);
+                c.Text(Tr(w::SelectForPlaylist),c.centered.Get(),field.right+8,y+16+HeaderShift,done.left-48,y+51+HeaderShift,p.text);
+            const auto tool = RectF(done.left-41,y+17+HeaderShift,done.left-8,y+50+HeaderShift);
             surface(tool,16.5f);
             c.Text(L"\uE710",c.accountGlyph.Get(),tool.left,tool.top,tool.right,tool.bottom,p.text);
             controls_.push_back({Action::Import,tool,{}});
@@ -639,22 +640,24 @@ void WallpaperPage::PaintHeader(SettingsCanvas& c, const Layout& l) {
             const auto now = MotionValue::Clock::now();
             tab_.Retarget(mine_ ? 1.f : 0.f,now,MotionValue::Duration(animate_ ? 210 : 0));
             const float x = left + tab_.Value(now)*tab;
-            c.FillRoundRect(left,y+15,left+2*tab,y+52,18.5f,ColorF(0xDBE9EC,.84f));
-            c.FillRoundRect(x+3,y+18,x+tab-3,y+49,15.5f,p.white);
+            c.FillRoundRect(left,y+15+HeaderShift,left+2*tab,y+52+HeaderShift,18.5f,
+                p.dark ? p.controlFill : ColorF(0xDBE9EC,.84f));
+            c.FillRoundRect(x+3,y+18+HeaderShift,x+tab-3,y+49+HeaderShift,15.5f,
+                p.dark ? p.card : p.white);
             const auto mineLabel = tab < 90.f ? w::MineShort : w::Mine;
             for (int i=0; i<2; ++i) {
-                const auto r = RectF(left+i*tab,y+15,left+(i+1)*tab,y+52);
+                const auto r = RectF(left+i*tab,y+15+HeaderShift,left+(i+1)*tab,y+52+HeaderShift);
                 c.Text(Tr(i ? mineLabel : w::Library),c.centered.Get(),r.left+2,r.top,r.right-2,r.bottom,
-                    mine_ == (i!=0) ? ColorF(0x135CC2) : p.text);
+                    mine_ == (i!=0) ? p.selected : p.text);
                 controls_.push_back({i ? Action::Mine : Action::Library,r,{}});
             }
             if (mine_) {
-                const auto filter = RectF(l.filterLeft,y+17,l.right-41,y+50);
+                const auto filter = RectF(l.filterLeft,y+17+HeaderShift,l.right-41,y+50+HeaderShift);
                 surface(filter,16.5f);
-                c.Text(Tr(MineFilters[static_cast<int>(mineFilter_)]),c.centered.Get(),filter.left+3,y+17,filter.right-17,y+50,p.text);
-                c.Text(L"\uE70D",c.accountGlyph.Get(),filter.right-22,y+17,filter.right-4,y+50,p.text);
+                c.Text(Tr(MineFilters[static_cast<int>(mineFilter_)]),c.centered.Get(),filter.left+3,y+17+HeaderShift,filter.right-17,y+50+HeaderShift,p.text);
+                c.Text(L"\uE70D",c.accountGlyph.Get(),filter.right-22,y+17+HeaderShift,filter.right-4,y+50+HeaderShift,p.text);
                 controls_.push_back({Action::Filter,filter,{}});
-                const auto tool = RectF(l.right-33,y+17,l.right,y+50);
+                const auto tool = RectF(l.right-33,y+17+HeaderShift,l.right,y+50+HeaderShift);
                 surface(tool,16.5f);
                 c.Text(L"\uE710",c.accountGlyph.Get(),tool.left,tool.top,tool.right,tool.bottom,p.text);
                 controls_.push_back({Action::Import,tool,{}});
@@ -671,22 +674,27 @@ void WallpaperPage::PaintHeader(SettingsCanvas& c, const Layout& l) {
 
 void WallpaperPage::PaintTopics(SettingsCanvas& c, const Layout& l) {
     if (tiles_.empty()) return;
+    const Palette p;
     const float y = l.bar + l.panel, end = l.bar + l.panelEnd;
     const auto panel = D2D1::RoundedRect(RectF(l.left,y,l.right,end),17,17);
-    auto mist = Gradient(c,Point2F(l.left,y),Point2F(l.right,end),ColorF(0xF4FCF3),ColorF(0xEBF7FD));
+    auto mist = Gradient(c,Point2F(l.left,y),Point2F(l.right,end),
+        p.dark ? ColorF(0x262930) : ColorF(0xF4FCF3),
+        p.dark ? ColorF(0x22262E) : ColorF(0xEBF7FD));
     if (mist) c.target->FillRoundedRectangle(panel,mist.Get());
-    c.DrawRoundRect(l.left,y,l.right,end,17,ColorF(Paper,.96f),2.f);
+    c.DrawRoundRect(l.left,y,l.right,end,17,p.dark ? p.cardBorder : ColorF(Paper,.96f),p.dark ? 1.f : 2.f);
     const float x = l.tileLeft;
-    auto leaf = Gradient(c,Point2F(x,y),Point2F(x+92,y+22),ColorF(0xD8EDBD,.67f),ColorF(0xD8EDBD,0));
-    if (leaf) c.target->FillRoundedRectangle(D2D1::RoundedRect(RectF(x-6,y+7,x+92,y+29),10,10),leaf.Get());
-    c.Text(Tr(w::Categories),c.title.Get(),x,y+2,x+130,y+33,ColorF(0x20302E));
+    if (!p.dark) {
+        auto leaf = Gradient(c,Point2F(x,y),Point2F(x+92,y+22),ColorF(0xD8EDBD,.67f),ColorF(0xD8EDBD,0));
+        if (leaf) c.target->FillRoundedRectangle(D2D1::RoundedRect(RectF(x-6,y+7,x+92,y+29),10,10),leaf.Get());
+    }
+    c.Text(Tr(w::Categories),c.title.Get(),x,y+2,x+130,y+33,p.dark ? p.text : ColorF(0x20302E));
     const int count = static_cast<int>(tiles_.size()), last = count-l.slots;
     firstTopic_ = std::clamp(firstTopic_,0,last);
     if (last > 0) for (int i=0;i<2;++i) {
         const auto r = RectF(l.right-69+i*30,y+1,l.right-39+i*30,y+32);
         const bool enabled = i ? firstTopic_ < last : firstTopic_ > 0;
         c.Text(i ? L"\uE76C" : L"\uE76B",c.accountGlyph.Get(),r.left,r.top,r.right,r.bottom,
-            ColorF(0x334647,enabled ? .95f : .34f));
+            p.dark ? ColorF(0xF5F5F7,enabled ? .95f : .34f) : ColorF(0x334647,enabled ? .95f : .34f));
         if (enabled) controls_.push_back({i ? Action::Next : Action::Previous,r,{}});
     }
     const auto now = MotionValue::Clock::now();

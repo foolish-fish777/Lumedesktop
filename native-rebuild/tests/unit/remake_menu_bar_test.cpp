@@ -83,16 +83,16 @@ void NewAndRestart() {
     controller.SetLanguage("en");
     Check(controller.Initialize(nullptr,nullptr,Path,{},false)&&controller.Enabled()&&controller.Running()&&
         files.entries.empty()&&!files.writes&&state->language=="en"&&controller.Preferences().material==Material::Frosted&&
-        controller.Preferences().wallpaperShortcut&&state->preferences.wallpaperShortcut,
-        "fresh initialization shows the wallpaper shortcut on the frosted bar without creating a profile");
+        !controller.Preferences().wallpaperShortcut&&!state->preferences.wallpaperShortcut,
+        "fresh initialization uses a clean frosted bar without extra shortcuts");
     Check(controller.SetEnabled(false)&&controller.SetAllDisplays(false)&&controller.SetApplicationMenus(false)&&controller.SetReserveWorkArea(false)&&
-        controller.SetHideFullscreen(false)&&controller.SetWallpaperShortcut(false)&&!controller.Enabled(),
+        controller.SetHideFullscreen(false)&&controller.SetWallpaperShortcut(true)&&!controller.Enabled(),
         "inactive display and shortcut choices can be saved independently");
     Check(controller.SetMaterial(Material::Transparent)&&state->preferences.material==Material::Transparent&&
         !controller.Enabled(),"an inactive bar retains its selected material");
     Check(controller.SetEnabled(true)&&controller.Running()&&!state->preferences.allDisplays&&
         !state->preferences.applicationMenus&&!state->preferences.reserveWorkArea&&!state->preferences.hideFullscreen&&
-        state->preferences.material==Material::Transparent&&!state->preferences.wallpaperShortcut,
+        state->preferences.material==Material::Transparent&&state->preferences.wallpaperShortcut,
         "the enabled runtime receives every saved display option");
     Check(controller.SetEnabled(false)&&!controller.Running()&&!controller.Preferences().allDisplays,
         "turning the bar off retains the other choices");
@@ -100,8 +100,8 @@ void NewAndRestart() {
     MenuBarController restarted(&files,Port(state));
     Check(restarted.Initialize(nullptr,nullptr,Path,{},false)&&!restarted.Enabled()&&
         !restarted.Preferences().allDisplays&&!restarted.Preferences().applicationMenus&&
-        restarted.Preferences().material==Material::Transparent&&!restarted.Preferences().wallpaperShortcut,
-        "restart preserves a disabled shortcut, disabled bar and custom material");
+        restarted.Preferences().material==Material::Transparent&&restarted.Preferences().wallpaperShortcut,
+        "restart preserves an enabled shortcut, disabled bar and custom material");
     Check(restarted.Reset()&&restarted.Preferences()==Preferences{}&&restarted.Running(),
         "reset restores enabled frosted defaults");
 }
@@ -203,8 +203,8 @@ void WallpaperShortcutGroup() {
     Files files;auto state=std::make_shared<State>();MenuBarController controller(&files,Port(state));
     const Preferences original{false,false,false,false,false,Material::Transparent};
     Check(controller.Initialize(nullptr,nullptr,Path,{},false)&&controller.Apply(original),
-        "customize all other options while the wallpaper shortcut is on");
-    auto hidden=original;hidden.wallpaperShortcut=false;
+        "customize all other options while the wallpaper shortcut is off");
+    auto shown=original;shown.wallpaperShortcut=true;
     remake::MenuBarPage page(controller);
     const remake::PageBounds bounds{252,720,690,0};
     for(const char* language:{"zh-CN","zh-TW","en"}) {
@@ -215,12 +215,12 @@ void WallpaperShortcutGroup() {
         Check(row.top>material.bottom&&row.bottom>row.top&&row.bottom<applications.top,
             "the shortcut group sits between material and application menus");
         Check(page.Click(nullptr,bounds,bounds.right-24,(row.top+row.bottom)/2)&&
-            controller.Preferences()==hidden&&state->preferences==hidden&&!controller.Running(),
-            "the wallpaper switch hides only that shortcut without activating the bar");
+            controller.Preferences()==shown&&state->preferences==shown&&!controller.Running(),
+            "the wallpaper switch toggles only that shortcut without activating the bar");
         const auto committed=files.entries.at(Path);
         files.failWrite=true;
-        Check(page.Click(nullptr,bounds,bounds.right-18,row.top-16)&&controller.Preferences()==hidden&&
-            state->preferences==hidden&&files.entries.at(Path)==committed&&*page.Error().For(language),
+        Check(page.Click(nullptr,bounds,bounds.right-18,row.top-16)&&controller.Preferences()==shown&&
+            state->preferences==shown&&files.entries.at(Path)==committed&&*page.Error().For(language),
             "failed shortcut reset restores the runtime, storage and page state");
         files.failWrite=false;
         Check(page.Click(nullptr,bounds,bounds.right-18,row.top-16)&&controller.Preferences()==original&&
@@ -259,9 +259,9 @@ void RealPersistenceAndMigration() {
             "real old profile loads with explicit saved-off and automatic material");
         std::string bytes;Check(files.Read(path,bytes)&&bytes==original,
             "initializing a migrated profile does not overwrite its old bytes");
-        Check(controller.Preferences().wallpaperShortcut&&controller.SetWallpaperShortcut(false),
-            "a legacy profile shows the shortcut until the user turns it off");
-        saved.wallpaperShortcut=false;
+        Check(!controller.Preferences().wallpaperShortcut&&controller.SetWallpaperShortcut(true),
+            "a legacy profile defaults to hidden shortcut until the user turns it on");
+        saved.wallpaperShortcut=true;
         for(const auto material:{Material::Transparent,Material::Frosted,Material::Liquid,Material::Automatic}) {
             Check(controller.SetMaterial(material),"each material saves to the actual local file adapter");
             saved.material=material;
