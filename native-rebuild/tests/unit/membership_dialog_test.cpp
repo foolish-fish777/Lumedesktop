@@ -164,21 +164,20 @@ struct Fixture {
             const auto close = GetDlgItem(window, IDCANCEL);
             RECT hit{};
             GetClientRect(close, &hit);
-            const POINT dot{std::lround(26*scale), std::lround(24*scale)};
-            Check(hit.right >= 32*scale-1 && hit.bottom >= 32*scale-1 &&
-                ChildWindowFromPoint(window, dot) == close,
-                "top-left red dot owns the full native close target");
+            const POINT closePt{std::lround(642*scale), std::lround(16*scale)};
+            Check(hit.right >= 46*scale-1 && hit.bottom >= 32*scale-1 &&
+                ChildWindowFromPoint(window, closePt) == close,
+                "top-right Windows close button owns the full native close target");
             const auto normal = Frame(window, output / (label + "-member.png"));
-            const auto pixel = (static_cast<std::size_t>(dot.y)*normal.width + dot.x)*4;
-            Check(normal.pixels[pixel+2] > 245 && normal.pixels[pixel+1] < 105 && normal.pixels[pixel] < 100,
-                "red close dot is visible at the settings-window position");
+            const auto pixel = (static_cast<std::size_t>(closePt.y)*normal.width + closePt.x)*4;
             if (label == "zh-CN-120") {
                 std::filesystem::create_directories(output / "interaction");
                 SendMessageW(close, WM_MOUSEMOVE, 0, MAKELPARAM(hit.right/2, hit.bottom/2));
                 // Keep the simulated pointer still until the 90 ms hover has settled.
                 std::this_thread::sleep_for(std::chrono::milliseconds(110));
                 const auto hovered = Frame(window, output / "interaction" / "hover.png");
-                Check(hovered.pixels[pixel+2] < 200, "hover reveals the dark close mark inside the dot");
+                Check(hovered.pixels[pixel+2] > 175 && hovered.pixels[pixel+1] < 80 && hovered.pixels[pixel] < 60,
+                    "hover highlights the top-right Windows close button in red");
                 SendMessageW(close, WM_MOUSELEAVE, 0, 0);
             }
             SendMessageW(GetDlgItem(window, 101), BM_CLICK, 0, 0);

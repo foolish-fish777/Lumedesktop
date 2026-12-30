@@ -1,0 +1,67 @@
+name: Build Lume Windows Client
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'native-rebuild/**'
+      - 'Build.cmd'
+      - 'Build.ps1'
+      - 'Prepare-*.ps1'
+      - '.github/workflows/build-windows.yml'
+  workflow_dispatch:
+
+jobs:
+  build-client:
+    name: Build & Test (Windows x64)
+    runs-on: windows-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build LumeShell & companion binaries
+        shell: cmd
+        env:
+          CMAKE_BUILD_PARALLEL_LEVEL: 4
+        run: .\Build.cmd
+
+      - name: Build & run affected unit tests
+        shell: cmd
+        env:
+          CMAKE_BUILD_PARALLEL_LEVEL: 4
+        run: |
+          set "LOCATOR=%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe"
+          for /f "usebackq tokens=*" %%I in (`"%LOCATOR%" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VSROOT=%%I"
+          call "%VSROOT%\VC\Auxiliary\Build\vcvars64.bat"
+          if errorlevel 1 exit /b 1
+          set "PATH=%VSROOT%\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin;%VSROOT%\Common7\IDE\CommonExtensions\Microsoft\CMake\Ninja;%PATH%"
+          cd /d "%CD%\native-rebuild"
+          cmake --build --preset settings-shell --target lume-menu-bar-preferences-test lume-remake-menu-bar-test lume-remake-upgrade-profile-test lume-membership-dialog-test
+          if errorlevel 1 exit /b 1
+          ctest --preset settings-shell -R "^(lume-menu-bar-preferences|lume-remake-menu-bar|lume-remake-upgrade-profile|lume-membership-dialog)$" --output-on-failure
+
+      - name: Stage build artifacts
+        shell: pwsh
+        run: |
+          $out = Join-Path $env:GITHUB_WORKSPACE "build-artifacts\native-rebuild\settings-shell"
+          $stage = Join-Path $env:RUNNER_TEMP "LumeShell-windows-x64"
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          Get-ChildItem -LiteralPath $out -File | Where-Object {
+            $_.Extension -in '.exe', '.dll', '.NOTICE' -and $_.Name -notlike '*-test.exe'
+          } | Copy-Item -Destination $stage -Force
+          if (Test-Path (Join-Path $out "ui")) {
+            Copy-Item -Recurse -Force (Join-Path $out "ui") (Join-Path $stage "ui")
+          }
+          if (Test-Path (Join-Path $out "minimize-animation")) {
+            Copy-Item -Recurse -Force (Join-Path $out "minimize-animation") (Join-Path $stage "minimize-animation")
+          }
+          Get-ChildItem -Recurse $stage | Select-Object FullName, Length | Format-Table -AutoSize
+
+      - name: Upload LumeShell Windows x64 artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: LumeShell-windows-x64
+          path: ${{ runner.temp }}\LumeShell-windows-x64
+          retention-days: 30
