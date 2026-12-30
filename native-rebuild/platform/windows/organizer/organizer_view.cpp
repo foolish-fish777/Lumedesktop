@@ -1,4 +1,5 @@
 #include "platform/windows/organizer/organizer_view.h"
+#include "platform/windows/widget_ui/macos_icon_badge.h"
 #include "platform/windows/organizer/organizer_motion.h"
 #include "platform/windows/organizer/organizer_text.h"
 #include <algorithm>
@@ -321,7 +322,7 @@ void DrawOrganizer(WidgetCanvas& canvas,float width,float height,const organizer
             canvas.Rounded(tile,5,rgb,chosen?(hot?.4f:.32f):.18f);
             Outline(canvas,tile,5,chosen?.62f:.35f,1,rgb);
         }
-        if(!canvas.ImageBitmap(image?image(item):nullptr,icon))Fallback(canvas,icon,item.kind);
+        if(!macos_icon::DrawIcon(canvas, image?image(item):nullptr, icon, 1.f, list))Fallback(canvas,icon,item.kind);
         if(layout.collapsed||!showName||!collection.showNames)return;
         if(!view.itemEditing||!view.selected||*view.selected!=index){
             if(list)

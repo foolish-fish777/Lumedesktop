@@ -27,23 +27,23 @@ constexpr std::array MineFilters{w::All, w::Saved, w::Downloaded, w::Local};
 const WallpaperItem& TopicArtwork(Topic topic) {
     static const auto covers = [] {
         std::array<WallpaperItem,static_cast<int>(Topic::Count)> result;
-        const auto add = [&](Topic key, const char* id, bool image = false) {
+        const auto add = [&](Topic key, const char* id, bool image = true) {
             auto& item = result[static_cast<int>(key)];
             item.id = id;
-            item.thumbnail = "https://static.sumiger.me/fakem/wallpapers/";
+            item.thumbnail = "https://sumiger.me/fakem/wallpapers/";
             item.thumbnail += image ? "static/thumbnails/" : "official/thumbnails/";
             item.thumbnail += item.id + ".jpg";
         };
-        add(Topic::All,"gargantua-bgm");
-        add(Topic::Nature,"alps-mountains-windy-snowing");
-        add(Topic::City,"rainy-night");
-        add(Topic::Anime,"eb-sunflower-girl");
-        add(Topic::Games,"ender-miles-morales-snow-time-wuhd-4k");
-        add(Topic::Space,"floating-in-space-by-visualdon");
-        add(Topic::Cars,"static-car-26944",true);
-        add(Topic::People,"static-dark-aesthetic-13165",true);
-        add(Topic::Animals,"pexels-landscape-0618",true);
-        add(Topic::Abstract,"static-dark-aesthetic-12203",true);
+        add(Topic::All,"fakem-sequoia-aurora",true);
+        add(Topic::Nature,"fakem-sonoma-horizon",true);
+        add(Topic::City,"fakem-tokyo-neon-dusk",true);
+        add(Topic::Anime,"fakem-sakura-breeze",true);
+        add(Topic::Games,"fakem-cyber-horizon",true);
+        add(Topic::Space,"fakem-deep-nebula",true);
+        add(Topic::Cars,"fakem-midnight-gt",true);
+        add(Topic::People,"fakem-velvet-silhouette",true);
+        add(Topic::Animals,"fakem-polar-dawn",true);
+        add(Topic::Abstract,"fakem-liquid-glass",true);
         return result;
     }();
     return covers[static_cast<int>(topic)];

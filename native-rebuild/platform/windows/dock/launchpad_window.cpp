@@ -11,6 +11,7 @@
 #include "platform/windows/dock/dock_spring.h"
 #include "platform/windows/dock/frame_clock.h"
 #include "platform/windows/widget_ui/layered_surface.h"
+#include "platform/windows/widget_ui/macos_icon_badge.h"
 #include "platform/windows/widget_ui/text_fit.h"
 #include "platform/windows/organizer/organizer_text.h"
 #include "platform/windows/organizer/organizer_drop_target.h"
@@ -920,7 +921,7 @@ struct LaunchpadWindow::Impl {
         // read as a dark tile under the dragged icon.
         if (entry.collection) ghostCanvas->Rounded(icon, ghostSize * .22f, 0xffffff, .14f);
         else if (const auto iconBitmap = ports.icon ? ports.icon(entry.path) : nullptr)
-            ghostCanvas->ImageBitmap(iconBitmap, icon, 1.f);
+            macos_icon::DrawIcon(*ghostCanvas, iconBitmap, icon, 1.f);
         else ghostCanvas->Rounded(icon, ghostSize * .22f, 0xffffff, .12f);
         return ghostCanvas->Finish(ghostBitmap);
     }
@@ -1999,11 +2000,11 @@ struct LaunchpadWindow::Impl {
                 const WidgetRect slot{iconRect.x + inset + (i % 2) * (side + gap),
                                       iconRect.y + inset + (i / 2) * (side + gap), side, side};
                 const auto image = !entry.previewPaths.empty() && ports.icon ? ports.icon(entry.previewPaths[i]) : nullptr;
-                if (image) canvas->ImageBitmap(image, slot, alpha);
+                if (image) macos_icon::DrawIcon(*canvas, image, slot, alpha, true);
                 else canvas->Rounded(slot, side * .25f, 0xffffff, .42f * alpha);
             }
         } else if (const auto image = ports.icon ? ports.icon(entry.path) : nullptr) {
-            canvas->ImageBitmap(image, iconRect, alpha);
+            macos_icon::DrawIcon(*canvas, image, iconRect, alpha);
         } else {
             canvas->Rounded(iconRect, icon * .22f * s, 0xffffff, .14f * alpha);
         }

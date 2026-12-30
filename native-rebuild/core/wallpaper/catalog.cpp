@@ -135,7 +135,7 @@ std::string NormalizeOfficialUrl(const std::string& value) noexcept {
             if (end == std::string::npos) break;
             start = end + 1;
         }
-        return "https://static.sumiger.me" + suffix;
+        return "https://sumiger.me" + suffix;
     } catch (...) { return {}; }
 }
 

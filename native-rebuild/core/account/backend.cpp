@@ -97,10 +97,14 @@ WallpaperEngagement ParseEngagement(const Json& value) {
     return {count("likes"), count("downloads"), value["liked"].get<bool>()};
 }
 bool WallpaperSource(std::string_view source) {
-    constexpr std::string_view origin = "https://static.sumiger.me";
-    if (source.size() > 8192 || source.substr(0, origin.size()) != origin ||
+    constexpr std::string_view rootOrigin = "https://sumiger.me";
+    constexpr std::string_view staticOrigin = "https://static.sumiger.me";
+    if (source.size() > 8192 ||
         source.find_first_of("?#\\\r\n") != source.npos || source.find('\0') != source.npos) return false;
-    const auto path = source.substr(origin.size());
+    std::string_view path;
+    if (source.substr(0, rootOrigin.size()) == rootOrigin) path = source.substr(rootOrigin.size());
+    else if (source.substr(0, staticOrigin.size()) == staticOrigin) path = source.substr(staticOrigin.size());
+    else return false;
     for (const auto prefix : {"/fakem/wallpapers/official/videos/", "/fakem/wallpapers/official/images/",
         "/fakem/wallpapers/static/videos/", "/fakem/wallpapers/static/images/",
         "/lume/wallpapers/official/videos/", "/lume/wallpapers/official/images/",

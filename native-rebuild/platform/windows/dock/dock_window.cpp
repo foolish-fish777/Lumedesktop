@@ -9,6 +9,7 @@
 #include "platform/windows/dock/dock_popup_bounds.h"
 #include "platform/windows/dock/frame_clock.h"
 #include "platform/windows/widget_ui/layered_surface.h"
+#include "platform/windows/widget_ui/macos_icon_badge.h"
 #include "platform/windows/widget_ui/text_fit.h"
 #include "platform/windows/organizer/organizer_drop_target.h"
 #include "platform/windows/organizer/organizer_text.h"
@@ -1042,12 +1043,12 @@ struct DockWindow::Impl {
                 const WidgetRect slot{r.x + margin + static_cast<float>(n % 2) * pitch,
                                       r.y + margin + static_cast<float>(n / 2) * pitch, mini, mini};
                 const auto image = Icon({dock::Kind::Pinned, item.previewPaths[n], {}});
-                if (image) iconCanvas->ImageBitmap(image, slot);
+                if (image) macos_icon::DrawIcon(*iconCanvas, image, slot, 1.f, true);
                 else iconCanvas->Rounded(slot, mini * .2f, 0xffffff, .2f);
             }
         }
         else if (const auto bitmap = Icon(item)) {
-            iconCanvas->ImageBitmap(bitmap, r);
+            macos_icon::DrawIcon(*iconCanvas, bitmap, r);
             DrawReflection(bitmap, left, bottom, size, i);
         }
         else iconCanvas->Rounded(r, size * .22f, 0xffffff, .14f);
@@ -1389,7 +1390,7 @@ struct DockWindow::Impl {
             } else {
                 canvas.Rounded(image, 3, 0xcbd5da);
                 const float side = std::min({48.f, image.width, image.height});
-                if (appIcon) canvas.ImageBitmap(appIcon, {image.x + (image.width - side) / 2,
+                if (appIcon) macos_icon::DrawIcon(canvas, appIcon, {image.x + (image.width - side) / 2,
                     image.y + (image.height - side) / 2, side, side});
             }
         }

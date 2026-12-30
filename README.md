@@ -10,10 +10,11 @@
 - **Windows 窗口逻辑 + macOS 动效**：
   - 设置主窗口与弹窗均采用 Windows 标准右上角 `─` / `□` / `×` 控制按钮，恢复双击标题栏最大化/还原、原生系统菜单与 8 向边框缩放手感；
   - 保留并启用 macOS 风格窗口最小化/展开动效与 Dock 缩放动画。
-- **macOS 风格桌面默认预设**：
+- **macOS 风格桌面默认预设与圆角图标底座**：
   - 默认开启磨砂玻璃 Dock（隐藏 Windows 开始图标）；
   - 默认开启纯净顶部菜单栏（隐藏多余快捷入口）；
-  - 自动隐藏 Windows 原生任务栏。
+  - 自动隐藏 Windows 原生任务栏；
+  - Dock、启动台与桌面整理面板自动为不规则 Windows 图标套用 macOS Sequoia 风格圆角亮面底座（同时保留原本已是圆角矩形的图标不重复嵌套）。
 - **独立品牌与自有服务端**：可执行文件为 `FakeM.exe`，使用原创图标 `fakem.ico`，独立数据目录位于 `%LOCALAPPDATA%\FakeM`，全部在线接口指向 `sumiger.me`。
 
 ## 自有服务端接口（`sumiger.me`）
@@ -24,7 +25,7 @@
 | --- | --- |
 | OAuth / 鉴权与会员接口 | `https://auth.sumiger.me`（回调协议 `fakem://login`） |
 | 账号、设备会话与壁纸互动 API | `https://account.sumiger.me` |
-| 壁纸库、鼠标包与灵动岛消息 CDN | `https://static.sumiger.me/fakem/...` |
+| 壁纸库、鼠标包与灵动岛消息静态站 | `https://sumiger.me/fakem/...`（兼容 `static.sumiger.me`） |
 | 会员加速边缘节点 | `https://vip-static.sumiger.me` |
 | 软件更新清单 | `https://sumiger.me/updates.json` |
 

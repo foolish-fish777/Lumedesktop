@@ -446,7 +446,15 @@ struct WallpaperController::Impl {
                                                 shell::WallpaperSessionOptions::AdmissionResult completed) {
                 try {
                     if (auto* service = account ? account() : nullptr) {
-                        service->AuthorizeWallpaperDelivery(std::move(id), std::move(source), completed);
+                        if (service->SignedIn()) {
+                            service->AuthorizeWallpaperDelivery(std::move(id), std::move(source), completed);
+                            return;
+                        }
+                    }
+                    // Allow direct download of self-hosted FakeM static wallpapers from sumiger.me without OIDC login.
+                    if (source.rfind("https://sumiger.me/fakem/", 0) == 0 ||
+                        source.rfind("https://static.sumiger.me/fakem/", 0) == 0) {
+                        completed({}, {});
                         return;
                     }
                 } catch (...) {}

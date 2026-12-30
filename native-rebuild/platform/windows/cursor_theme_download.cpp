@@ -93,7 +93,7 @@ bool Valid(const Pack& pack) {
     return std::find(supported.begin(), supported.end(), pack.id) != supported.end() && Hex(pack.sha256) &&
         pack.size >= 22 && pack.size <= MaxArchiveBytes &&
         pack.unpackedBytes > 0 && pack.unpackedBytes <= MaxContentBytes &&
-        pack.url.rfind("https://static.sumiger.me/", 0) == 0 &&
+        (pack.url.rfind("https://sumiger.me/", 0) == 0 || pack.url.rfind("https://static.sumiger.me/", 0) == 0) &&
         pack.url.size() < 2048 && pack.url.find_first_of("\\?#") == pack.url.npos &&
         std::none_of(pack.url.begin(), pack.url.end(), [](unsigned char c) { return c <= 32 || c >= 127; });
 }
@@ -358,10 +358,13 @@ void Download(const Pack& pack, const Sink& sink, const Cancelled& cancelled, bo
     InternetHandle session(WinHttpOpen(L"FakeMCursor/1.2.0", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
         WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, WINHTTP_FLAG_ASYNC));
     Require(session.value && WinHttpSetTimeouts(session.value, 5000, 10000, 15000, 15000), "cursor-network");
-    const auto* host = fallback ? L"sumiger.me" : L"static.sumiger.me";
+    const auto* host = fallback ? L"static.sumiger.me" : L"sumiger.me";
     InternetHandle connection(WinHttpConnect(session.value, host, INTERNET_DEFAULT_HTTPS_PORT, 0));
     Require(connection.value != nullptr, "cursor-network");
-    const auto path = text::Wide(pack.url.substr(std::string_view("https://static.sumiger.me").size()));
+    constexpr std::string_view rootOrigin = "https://sumiger.me";
+    constexpr std::string_view staticOrigin = "https://static.sumiger.me";
+    const auto prefixLen = pack.url.rfind(rootOrigin, 0) == 0 ? rootOrigin.size() : staticOrigin.size();
+    const auto path = text::Wide(pack.url.substr(prefixLen));
     Request request(WinHttpOpenRequest(connection.value, L"GET", path.c_str(), nullptr,
         WINHTTP_NO_REFERER, WINHTTP_DEFAULT_ACCEPT_TYPES, WINHTTP_FLAG_SECURE));
     request.Attach();

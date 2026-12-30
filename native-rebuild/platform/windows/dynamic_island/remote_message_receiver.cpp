@@ -11,7 +11,7 @@
 namespace lume::platform::windows {
 namespace {
 using Json = nlohmann::json;
-constexpr wchar_t FeedHost[] = L"static.sumiger.me";
+constexpr wchar_t FeedHost[] = L"sumiger.me";
 constexpr wchar_t FeedPath[] = L"/fakem/dynamic-island/messages.json";
 constexpr DWORD MaxFeedBytes = 16 * 1024;
 constexpr auto PollInterval = std::chrono::minutes(1);

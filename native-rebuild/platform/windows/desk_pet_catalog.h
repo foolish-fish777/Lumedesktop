@@ -6,10 +6,10 @@ namespace lume::platform::windows::cursor {
 inline constexpr char DeskPetExeHash[] = "f2fff615624bafef2203d88294ac606d41f057bb998eb3fb6756900183abfb12";
 inline constexpr char DeskPetNoticeHash[] = "2ec18a7b22c55dabc706ddbb56475c186314e73d6b29df5f7da52f541b746733";
 inline const Pack DeskPetRuntime{"desk-pet",
-    "https://static.sumiger.me/fakem/cursors/desk-pet-c9774264680a4144.zip",
+    "https://sumiger.me/fakem/cursors/desk-pet-c9774264680a4144.zip",
     "c9774264680a4144667cd659f3ead82a08ba7c78e4ae4cd77e42c16cdfdb9fcb", 132190, 404013};
 inline constexpr char DeskPetPreviewHash[] = "6b101e8ee44a8da6b7c3b5c358ee46a421ab48fc072ca4a5af6fd9ec7b7ac07b";
 inline const Pack DeskPetPreview{"desk-pet-preview",
-    "https://static.sumiger.me/fakem/cursors/desk-pet-preview-8d7f3c8c0e41088d.zip",
+    "https://sumiger.me/fakem/cursors/desk-pet-preview-8d7f3c8c0e41088d.zip",
     "8d7f3c8c0e41088df61dcf94ed7b652272a7845a5e575570e9271ea1d8e9722d", 450080, 456458};
 } // namespace lume::platform::windows::cursor
