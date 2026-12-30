@@ -159,7 +159,7 @@ private:
         canvas_.SetBrush(closeGlyph);
         canvas_.target->DrawLine({closeCx - 4.5f, closeCy - 4.5f}, {closeCx + 4.5f, closeCy + 4.5f}, canvas_.brush.Get(), 1.25f);
         canvas_.target->DrawLine({closeCx - 4.5f, closeCy + 4.5f}, {closeCx + 4.5f, closeCy - 4.5f}, canvas_.brush.Get(), 1.25f);
-        const auto heading = Text{L"Lume 新功能", L"Lume 新功能", L"Lume What’s New"};
+        const auto heading = Text{L"FakeM 新功能", L"FakeM 新功能", L"FakeM What’s New"};
         canvas_.Text(heading.For(language_), canvas_.centered.Get(), 85, 7, width - 85, 33, palette.text);
         canvas_.Text(version_.c_str(), canvas_.detail.Get(), width - 120, 7, width - 48, 33, palette.secondary);
         const float position = pagePosition_.Value(now);

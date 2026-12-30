@@ -3044,7 +3044,7 @@ struct IslandWindow::Impl {
         const DWORD style = WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | (display.topmost ? WS_EX_TOPMOST : 0);
         MONITORINFO target{sizeof(target)};
         ReadMonitor(target);
-        hwnd = CreateWindowExW(style, ClassName, L"Lume", WS_POPUP,
+        hwnd = CreateWindowExW(style, ClassName, L"FakeM", WS_POPUP,
             target.rcWork.left+(target.rcWork.right-target.rcWork.left)/2,target.rcWork.top,1,1,nullptr,nullptr,instance,this);
         if (!hwnd) return false;
         if(!window_layer::Register(hwnd,window_layer::Kind::Island,nullptr,display.topmost,display.hideFullscreen)){Stop();return false;}
@@ -4200,7 +4200,7 @@ IslandPreviewFrame IslandWindow::Preview(const IslandDisplay& display,bool expan
     const bool music=expanded&&dynamic_island::HasExpandedWidget(display.expandedWidgets,dynamic_island::ExpandedWidget::Music);
     if(firstFrame&&(!snapshot||music)) {
         auto& sample=p.view.media;
-        sample.available=true;sample.playing=true;sample.title=L"Forest";sample.artist=L"Lume";
+        sample.available=true;sample.playing=true;sample.title=L"Forest";sample.artist=L"FakeM";
         sample.position=35;sample.duration=180;sample.energy=.35f;
         sample.spectrum={.3f,.45f,.7f,.5f,.8f,.6f,.4f,.55f,.7f,.45f,.6f,.35f,.5f,.8f,.65f,.4f};
         const auto setCover=[&sample](const BYTE* bytes,DWORD size){

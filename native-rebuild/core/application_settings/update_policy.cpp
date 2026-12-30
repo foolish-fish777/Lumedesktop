@@ -37,7 +37,7 @@ bool IsOfficialUpdateUrl(std::string_view url) noexcept {
     const auto end = url.find('/', prefix.size());
     if (end == url.npos) return false;
     const auto host = url.substr(prefix.size(), end - prefix.size());
-    return host == "lumedesktop.com" || host == "www.lumedesktop.com" || host == "static.lumedesktop.com";
+    return host == "sumiger.me" || host == "www.sumiger.me" || host == "static.sumiger.me";
 }
 namespace {
 enum class Edition { Original, Remake };

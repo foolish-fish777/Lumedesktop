@@ -1,4 +1,4 @@
-name: Build Lume Windows Client
+name: Build FakeM Windows Client
 
 on:
   push:
@@ -21,7 +21,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Build LumeShell & companion binaries
+      - name: Build FakeM & companion binaries
         shell: cmd
         env:
           CMAKE_BUILD_PARALLEL_LEVEL: 4
@@ -46,7 +46,7 @@ jobs:
         shell: pwsh
         run: |
           $out = Join-Path $env:GITHUB_WORKSPACE "build-artifacts\native-rebuild\settings-shell"
-          $stage = Join-Path $env:RUNNER_TEMP "LumeShell-windows-x64"
+          $stage = Join-Path $env:RUNNER_TEMP "FakeM-windows-x64"
           New-Item -ItemType Directory -Force -Path $stage | Out-Null
           Get-ChildItem -LiteralPath $out -File | Where-Object {
             $_.Extension -in '.exe', '.dll', '.NOTICE' -and $_.Name -notlike '*-test.exe'
@@ -59,9 +59,9 @@ jobs:
           }
           Get-ChildItem -Recurse $stage | Select-Object FullName, Length | Format-Table -AutoSize
 
-      - name: Upload LumeShell Windows x64 artifact
+      - name: Upload FakeM Windows x64 artifact
         uses: actions/upload-artifact@v4
         with:
-          name: LumeShell-windows-x64
-          path: ${{ runner.temp }}\LumeShell-windows-x64
+          name: FakeM-windows-x64
+          path: ${{ runner.temp }}\FakeM-windows-x64
           retention-days: 30

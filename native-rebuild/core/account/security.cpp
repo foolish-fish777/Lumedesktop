@@ -74,13 +74,10 @@ Url ParseHttps(std::string_view s) {
     if (path.find("..") != path.npos || path.find('%') != path.npos) throw Failure(Error::InvalidTarget);
     return {host, path, question == s.npos ? std::string_view{} : s.substr(question + 1)};
 }
-bool CosHost(std::string_view host) {
-    constexpr std::string_view suffix = ".myqcloud.com";
-    if (host.size() <= suffix.size() || host.substr(host.size() - suffix.size()) != suffix) return false;
-    auto cos = host.find(".cos.");
-    return cos != host.npos && cos > 0 && cos < host.size() - suffix.size() &&
-        host.substr(0, cos).find('.') == host.npos &&
-        host.substr(cos + 5, host.size() - suffix.size() - cos - 5).find('.') == host.npos;
+bool StorageHost(std::string_view host) {
+    if (host == "sumiger.me") return true;
+    constexpr std::string_view suffix = ".sumiger.me";
+    return host.size() > suffix.size() && host.substr(host.size() - suffix.size()) == suffix;
 }
 }
 std::string ErrorCode(Error e) {
@@ -276,8 +273,8 @@ std::int64_t MembershipAmountFen(std::string_view planId) noexcept {
 bool ValidTarget(Target target, std::string_view method, std::string_view url, bool bearer) noexcept {
     try {
         auto u = ParseHttps(url);
-        const bool auth = u.host == "auth.lumedesktop.com";
-        const bool account = u.host == "account.lumedesktop.com";
+        const bool auth = u.host == "auth.sumiger.me";
+        const bool account = u.host == "account.sumiger.me";
         if (bearer && !auth && !account) return false;
         switch (target) {
         case Target::Discovery: return auth && !bearer && method == "GET" && u.path == "/.well-known/openid-configuration" && u.query.empty();
@@ -288,9 +285,8 @@ bool ValidTarget(Target target, std::string_view method, std::string_view url, b
         case Target::ProfileWrite: return auth && method == "POST" && u.path == "/api/update-user" && !u.query.empty();
         case Target::Device: return account && (method == "GET" || method == "POST") && u.path == "/api/devices/session" && u.query.empty();
         case Target::AvatarTicket: return account && method == "POST" && u.path == "/api/avatar/upload-url" && u.query.empty();
-        case Target::AvatarPut: return !bearer && method == "PUT" && CosHost(u.host) && !u.query.empty();
-        case Target::AvatarGet: return !bearer && method == "GET" && (auth || account || CosHost(u.host) ||
-            u.host == "static.lumedesktop.com" || u.host == "lumedesktop.com");
+        case Target::AvatarPut: return !bearer && method == "PUT" && StorageHost(u.host) && !u.query.empty();
+        case Target::AvatarGet: return !bearer && method == "GET" && (auth || account || StorageHost(u.host));
         case Target::WallpaperStats:
             return account && method == "GET" && u.path == "/api/wallpapers/stats" &&
                 u.query.substr(0, 3) == "id=" && wallpaper::IsSafeWallpaperId(u.query.substr(3));
@@ -323,7 +319,7 @@ bool ValidTarget(Target target, std::string_view method, std::string_view url, b
     return false;
 }
 bool ValidAuthorizationUrl(std::string_view s) noexcept {
-    try { auto u = ParseHttps(s); return u.host == "auth.lumedesktop.com" && u.path == "/login/oauth/authorize" && !u.query.empty(); }
+    try { auto u = ParseHttps(s); return u.host == "auth.sumiger.me" && u.path == "/login/oauth/authorize" && !u.query.empty(); }
     catch (...) { return false; }
 }
 Error MapHttpError(unsigned status, std::string_view body, Target target) {

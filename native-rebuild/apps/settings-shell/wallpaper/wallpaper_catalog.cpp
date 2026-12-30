@@ -62,8 +62,8 @@ void PromoteStarterCovers(std::vector<std::uint16_t>& rows, unsigned seed) {
 
 void Append(std::vector<wallpaper::CatalogItem>& items, const IndexedRow& row) {
     const bool video = row.preview != nullptr;
-    const std::string base = video ? "https://static.lumedesktop.com/lume/wallpapers/official/" :
-                                     "https://static.lumedesktop.com/lume/wallpapers/static/";
+    const std::string base = video ? "https://static.sumiger.me/fakem/wallpapers/official/" :
+                                     "https://static.sumiger.me/fakem/wallpapers/static/";
     const auto cover = [&](const char* path, const char* folder) {
         if (path) return *path ? base + path : std::string{};
         return base + folder + row.id + ".jpg";

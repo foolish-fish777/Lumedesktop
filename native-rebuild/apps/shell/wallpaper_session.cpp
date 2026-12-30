@@ -1646,8 +1646,8 @@ struct WallpaperSession::Impl {
         if(options.nativeItems)download["thumbnail"]=item.thumbnailUrl;
         if (options.authorizeDownload) {
             auto source=item.mediaUrl;
-            constexpr std::string_view cos="https://lume-12345-1444884137.cos.ap-nanjing.myqcloud.com";
-            if(source.compare(0,cos.size(),cos)==0)source.replace(0,cos.size(),"https://static.lumedesktop.com");
+            constexpr std::string_view rootOrigin="https://sumiger.me";
+            if(source.compare(0,rootOrigin.size(),rootOrigin)==0)source.replace(0,rootOrigin.size(),"https://static.sumiger.me");
             { std::lock_guard<std::mutex> lock(snapshotMutex);
               pendingAdmissions.push_back({item,std::move(source),generation,requestCancellation}); }
             Publish();return;
@@ -1698,9 +1698,9 @@ struct WallpaperSession::Impl {
                         catalogDirty=true;libraryDirty=true;
                         if(options.downloadCompleted && !options.authorizeDownload) {
                             auto source=item.mediaUrl;
-                            constexpr std::string_view cos="https://lume-12345-1444884137.cos.ap-nanjing.myqcloud.com";
-                            if(source.compare(0,cos.size(),cos)==0)
-                                source.replace(0,cos.size(),"https://static.lumedesktop.com");
+                            constexpr std::string_view rootOrigin="https://sumiger.me";
+                            if(source.compare(0,rootOrigin.size(),rootOrigin)==0)
+                                source.replace(0,rootOrigin.size(),"https://static.sumiger.me");
                             std::lock_guard<std::mutex> lock(snapshotMutex);
                             pendingDownloadRecords.emplace_back(item.id,std::move(source));
                         }

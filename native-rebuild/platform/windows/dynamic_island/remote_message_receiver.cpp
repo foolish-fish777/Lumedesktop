@@ -11,8 +11,8 @@
 namespace lume::platform::windows {
 namespace {
 using Json = nlohmann::json;
-constexpr wchar_t FeedHost[] = L"static.lumedesktop.com";
-constexpr wchar_t FeedPath[] = L"/lume/dynamic-island/messages.json";
+constexpr wchar_t FeedHost[] = L"static.sumiger.me";
+constexpr wchar_t FeedPath[] = L"/fakem/dynamic-island/messages.json";
 constexpr DWORD MaxFeedBytes = 16 * 1024;
 constexpr auto PollInterval = std::chrono::minutes(1);
 constexpr std::int64_t MaxMessageLifetimeSeconds = 30 * 24 * 60 * 60;
@@ -26,7 +26,7 @@ struct InternetHandle {
 };
 
 std::optional<std::string> FetchFeed() {
-    InternetHandle session(WinHttpOpen(L"Lume/1.2.0 (Island messages)",
+    InternetHandle session(WinHttpOpen(L"FakeM/1.2.0 (Island messages)",
         WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0));
     if (!session.value) return {};
     WinHttpSetTimeouts(session.value, 3000, 3000, 5000, 5000);

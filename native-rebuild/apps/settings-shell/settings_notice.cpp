@@ -48,7 +48,7 @@ public:
         const bool update = kind == NoticeKind::Update;
         const bool feature = kind == NoticeKind::MemberFeature || kind == NoticeKind::GuestFeature;
         title_ = (update ? labels::UpdateReminder : feature ? Feature : Quota).For(language);
-        description_ = update ? L"Lume " + version + Text{L" 已可下载", L" 已可下載", L" is available"}.For(language) :
+        description_ = update ? L"FakeM " + version + Text{L" 已可下载", L" 已可下載", L" is available"}.For(language) :
             (kind == NoticeKind::GuestFeature ? SignInFeature : guest ? SignInHint : MemberHint).For(language);
         actions_[0] = (update ? Later : guest ? SkipLogin : SkipMember).For(language);
         actions_[1] = (update ? ViewUpdate : guest ? Login : Join).For(language);

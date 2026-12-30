@@ -15,7 +15,7 @@ inline constexpr char CurrentVersion[] = "1.2.0";
 inline constexpr char NativeRuntime[] = "native-win32";
 inline constexpr char NativeChannel[] = "native-verification";
 inline constexpr char SettingsShellImplementation[] = "settings-shell";
-inline constexpr char ManifestUrl[] = "https://lumedesktop.com/updates.json";
+inline constexpr char ManifestUrl[] = "https://sumiger.me/updates.json";
 
 struct Preferences {
     std::string language = "zh-CN";

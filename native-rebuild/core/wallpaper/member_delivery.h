@@ -8,17 +8,20 @@ namespace lume::wallpaper {
 // service signs the encoded path; only the CDN has to verify the signature.
 // Keep this check separate from the public URL policy used for persistent data.
 inline bool IsMemberDeliveryUrl(std::string_view url, std::string_view source) noexcept {
-    constexpr std::string_view origin = "https://static.lumedesktop.com";
-    constexpr std::string_view cos = "https://lume-12345-1444884137.cos.ap-nanjing.myqcloud.com";
-    constexpr std::string_view edge = "https://vip-static.lumedesktop.com";
-    constexpr std::string_view images = "/lume/wallpapers/static/images/";
-    constexpr std::string_view videos = "/lume/wallpapers/official/videos/";
+    constexpr std::string_view origin = "https://static.sumiger.me";
+    constexpr std::string_view rootOrigin = "https://sumiger.me";
+    constexpr std::string_view edge = "https://vip-static.sumiger.me";
     constexpr std::string_view sign = "?lumesig=";
     constexpr std::string_view time = "&lumets=";
     if (source.substr(0, origin.size()) == origin) source.remove_prefix(origin.size());
-    else if (source.substr(0, cos.size()) == cos) source.remove_prefix(cos.size());
+    else if (source.substr(0, rootOrigin.size()) == rootOrigin) source.remove_prefix(rootOrigin.size());
     else return false;
-    if ((source.substr(0, images.size()) != images && source.substr(0, videos.size()) != videos) ||
+    const bool allowedPath =
+        source.rfind("/fakem/wallpapers/static/images/", 0) == 0 ||
+        source.rfind("/fakem/wallpapers/official/videos/", 0) == 0 ||
+        source.rfind("/lume/wallpapers/static/images/", 0) == 0 ||
+        source.rfind("/lume/wallpapers/official/videos/", 0) == 0;
+    if (!allowedPath ||
         source.back() == '/' || source.find_first_of("?#\\") != source.npos ||
         source.find("/../") != source.npos || source.find("/./") != source.npos) return false;
     for (unsigned char ch : source) if (ch <= 32 || ch >= 127) return false;

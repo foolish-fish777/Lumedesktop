@@ -30,7 +30,7 @@ const WallpaperItem& TopicArtwork(Topic topic) {
         const auto add = [&](Topic key, const char* id, bool image = false) {
             auto& item = result[static_cast<int>(key)];
             item.id = id;
-            item.thumbnail = "https://static.lumedesktop.com/lume/wallpapers/";
+            item.thumbnail = "https://static.sumiger.me/fakem/wallpapers/";
             item.thumbnail += image ? "static/thumbnails/" : "official/thumbnails/";
             item.thumbnail += item.id + ".jpg";
         };

@@ -176,7 +176,7 @@ add_executable(LumeSettingsShell WIN32 apps/settings-shell/main.cpp
   platform/windows/shell_activation.cpp
   apps/settings-shell/login_loopback.cpp "${CMAKE_CURRENT_BINARY_DIR}/remake.rc")
 if(LUME_BUILD_SETTINGS_SHELL_ONLY)
-  set_target_properties(LumeSettingsShell PROPERTIES OUTPUT_NAME LumeShell)
+  set_target_properties(LumeSettingsShell PROPERTIES OUTPUT_NAME FakeM)
 else()
   # The full comparison build also contains the original LumeShell target.
   set_target_properties(LumeSettingsShell PROPERTIES OUTPUT_NAME LumeRemake)

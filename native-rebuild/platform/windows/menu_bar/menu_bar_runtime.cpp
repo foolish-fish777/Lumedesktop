@@ -55,7 +55,7 @@ std::wstring ApplicationName(HWND window, const std::wstring& fallback) {
     if (!found) return fallback;
     file.resize(size);
     auto name = std::filesystem::path(file).stem().wstring();
-    if (process == GetCurrentProcessId()) return L"Lume";
+    if (process == GetCurrentProcessId()) return L"FakeM";
     // Executable metadata on disconnected/network-backed applications must not
     // hold up a foreground transition. The filename remains a useful identity.
     if (file.size() < 3 || GetDriveTypeW(file.substr(0, 3).c_str()) != DRIVE_FIXED) return name;
@@ -657,7 +657,7 @@ struct MenuBarRuntime::Impl {
             bar->bounds = info.rcMonitor; bar->dpi = MonitorDpi(monitor);
             bars.push_back(std::move(item));
             bar->window = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_LAYERED,
-                BarClass, L"Lume", WS_POPUP, info.rcMonitor.left, info.rcMonitor.top, 1, 1,
+                BarClass, L"FakeM", WS_POPUP, info.rcMonitor.left, info.rcMonitor.top, 1, 1,
                 nullptr, nullptr, options.instance, bar);
             if (!bar->window) { error = "menu-bar-window"; return false; }
             const UINT actualDpi = GetDpiForWindow(bar->window);
@@ -790,7 +790,7 @@ struct MenuBarRuntime::Impl {
                 {Tr(L"重新启动", L"重新啟動", L"Restart"), start_menu::Restart},
                 {Tr(L"关机", L"關機", L"Shut Down"), start_menu::ShutDown},
                 {L"", 0, Role::Separator},
-                {Tr(L"退出 Lumedesktop", L"結束 Lumedesktop", L"Quit Lumedesktop"), start_menu::Quit},
+                {Tr(L"退出 FakeM", L"結束 FakeM", L"Quit FakeM"), start_menu::Quit},
             };
         } else {
             const bool valid = target && IsWindow(target);

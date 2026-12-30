@@ -8,7 +8,7 @@
 #include <limits>
 namespace lume::account {
 namespace {
-constexpr char AccountOrigin[] = "https://account.lumedesktop.com";
+constexpr char AccountOrigin[] = "https://account.sumiger.me";
 std::string Text(const Json& j, const char* name, std::size_t cap, bool required = true) {
     if (!j.contains(name)) { if (!required) return {}; throw Failure(Error::InvalidResponse); }
     if (!j[name].is_string()) throw Failure(Error::InvalidResponse);
@@ -97,11 +97,13 @@ WallpaperEngagement ParseEngagement(const Json& value) {
     return {count("likes"), count("downloads"), value["liked"].get<bool>()};
 }
 bool WallpaperSource(std::string_view source) {
-    constexpr std::string_view origin = "https://static.lumedesktop.com";
+    constexpr std::string_view origin = "https://static.sumiger.me";
     if (source.size() > 8192 || source.substr(0, origin.size()) != origin ||
         source.find_first_of("?#\\\r\n") != source.npos || source.find('\0') != source.npos) return false;
     const auto path = source.substr(origin.size());
-    for (const auto prefix : {"/lume/wallpapers/official/videos/", "/lume/wallpapers/official/images/",
+    for (const auto prefix : {"/fakem/wallpapers/official/videos/", "/fakem/wallpapers/official/images/",
+        "/fakem/wallpapers/static/videos/", "/fakem/wallpapers/static/images/",
+        "/lume/wallpapers/official/videos/", "/lume/wallpapers/official/images/",
         "/lume/wallpapers/static/videos/", "/lume/wallpapers/static/images/"}) {
         const std::string_view allowed(prefix);
         if (path.size() > allowed.size() && path.substr(0, allowed.size()) == allowed) {

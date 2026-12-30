@@ -113,9 +113,9 @@ using labels::GeneralTitles;
 using labels::LanguageCodes;
 using labels::LanguageNames;
 
-constexpr wchar_t WindowClassName[] = L"Lume.Remake.SettingsShell";
-constexpr wchar_t WindowTitle[] = L"Lume";
-constexpr wchar_t StartupName[] = L"Lume";
+constexpr wchar_t WindowClassName[] = L"FakeM.SettingsShell";
+constexpr wchar_t WindowTitle[] = L"FakeM";
+constexpr wchar_t StartupName[] = L"FakeM";
 constexpr UINT LoginSocketMessage = WM_APP + 0x341;
 constexpr UINT UpdateResultMessage = WM_APP + 0x342;
 constexpr UINT ApplicationSettingsMessage = WM_APP + 0x343;
@@ -150,7 +150,7 @@ static_assert([] {
             if (timers[i] == timers[j]) return false;
     return true;
 }(), "Settings window timer IDs must be unique");
-constexpr wchar_t WindowMutex[] = L"Local\\Lume.Remake.Settings.v1";
+constexpr wchar_t WindowMutex[] = L"Local\\FakeM.Settings.v1";
 constexpr float SidebarWidth = 231.0f;
 constexpr float ToolbarHeight = 52.0f;
 constexpr float CaptionButtonWidth = 46.0f;
@@ -229,7 +229,7 @@ std::string RemakeAccountStorageDirectory() {
     if (FAILED(SHGetKnownFolderPath(FOLDERID_LocalAppData, KF_FLAG_CREATE, nullptr, &localAppData)) ||
         !localAppData) return {};
     const std::filesystem::path accountPath =
-        std::filesystem::path(localAppData) / L"LumeRemake" / L"Account";
+        std::filesystem::path(localAppData) / L"FakeM" / L"Account";
     CoTaskMemFree(localAppData);
     std::error_code error;
     std::filesystem::create_directories(accountPath, error);
@@ -242,7 +242,7 @@ std::filesystem::path PrivateSettingsDirectory() {
     if (FAILED(SHGetKnownFolderPath(FOLDERID_LocalAppData, KF_FLAG_CREATE, nullptr, &localAppData)) ||
         !localAppData) return {};
     const std::filesystem::path settingsPath =
-        std::filesystem::path(localAppData) / L"LumeRemake" / L"Settings";
+        std::filesystem::path(localAppData) / L"FakeM" / L"Settings";
     CoTaskMemFree(localAppData);
     std::error_code error;
     std::filesystem::create_directories(settingsPath, error);
@@ -2196,7 +2196,7 @@ private:
     const wchar_t* AccountHeading() const {
         if (accountSignedIn_ && !accountDisplayName_.empty()) return accountDisplayName_.c_str();
         if (accountStatus_ == "restoring" && !restoringName_.empty()) return restoringName_.c_str();
-        return accountStatus_ == "restoring" || accountBusy_ ? L"Lume" : Tr(labels::SignedOut);
+        return accountStatus_ == "restoring" || accountBusy_ ? L"FakeM" : Tr(labels::SignedOut);
     }
 
     void PaintAccount(const Palette& palette, float sidebar) {
@@ -3762,7 +3762,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int showCommand) {
             !userStorage.Initialize(program, privateSettings.parent_path(), true, originalLocation)) {
             if (!trayOnly)
                 MessageBoxW(nullptr, L"无法打开用户数据或壁纸目录。请检查存储位置和访问权限，然后重新启动 Lume。",
-                    L"Lume", MB_OK | MB_ICONWARNING);
+                    L"FakeM", MB_OK | MB_ICONWARNING);
             CoUninitialize();
             CloseHandle(mutex);
             return 1;
@@ -3787,7 +3787,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int showCommand) {
             startupUpgradeError = startupUpgrade.error;
             if (!startupUpgrade.ok && !trayOnly)
                 MessageBoxW(nullptr, L"开机启动接续未完成，原启动项已保留。退出后重新打开 Lume 可重试。",
-                    L"Lume", MB_OK | MB_ICONWARNING);
+                    L"FakeM", MB_OK | MB_ICONWARNING);
         }
         if (trayOnly && lume::platform::windows::RunEntryDisabledByUser(StartupName)) {
             CoUninitialize();
@@ -3806,11 +3806,11 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int showCommand) {
         const bool defaultsReady = lume::remake::ApplyDesktopDefaults120(currentSettings, upgradeProfile);
         if (!trayOnly && !upgradeProfile.settingsError.empty())
             MessageBoxW(nullptr, L"部分旧版设置未能读取，原文件已保留。退出后重新打开 Lume 可重试。",
-                L"Lume", MB_OK | MB_ICONWARNING);
+                L"FakeM", MB_OK | MB_ICONWARNING);
         else if (!defaultsReady && !trayOnly)
             MessageBoxW(nullptr, L"部分桌面设置未能更新，原设置已保留。退出后重新打开 Lume 可重试。",
-                L"Lume", MB_OK | MB_ICONWARNING);
-        SetCurrentProcessExplicitAppUserModelID(L"Lumedesktop.Settings");
+                L"FakeM", MB_OK | MB_ICONWARNING);
+        SetCurrentProcessExplicitAppUserModelID(L"FakeM.Settings");
         {
             SettingsShell shell(instance, existingProfile);
             result = shell.Run(showCommand, trayOnly);

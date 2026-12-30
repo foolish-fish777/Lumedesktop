@@ -54,11 +54,11 @@ inline constexpr std::size_t kMaxLibraryItems = 20000u;
 // Every wallpaper request goes through the CDN; the client never reads the
 // COS bucket directly, so COS only serves CDN origin pulls.
 inline constexpr const char* kOfficialCatalogUrl =
-    "https://static.lumedesktop.com/lume/wallpapers/official/manifest.json";
+    "https://static.sumiger.me/fakem/wallpapers/official/manifest.json";
 inline constexpr const char* kStaticCatalogUrl =
-    "https://static.lumedesktop.com/lume/wallpapers/static/manifest.json";
+    "https://static.sumiger.me/fakem/wallpapers/static/manifest.json";
 inline constexpr const char* kFeaturedCatalogUrl =
-    "https://static.lumedesktop.com/lume/wallpapers/featured/manifest.json";
+    "https://static.sumiger.me/fakem/wallpapers/featured/manifest.json";
 
 // Empty means rejected. Only the original CDN's legacy HTTP is upgraded, and
 // COS bucket URLs are rewritten to the CDN host.

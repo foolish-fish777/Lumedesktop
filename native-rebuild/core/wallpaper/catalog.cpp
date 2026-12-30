@@ -104,12 +104,11 @@ std::string NormalizeOfficialUrl(const std::string& value) noexcept {
             if (authority.substr(port) != ":443" || scheme != "https") return {};
             authority.resize(port);
         }
-        if (authority != "static.lumedesktop.com" &&
-            authority != "lume-12345-1444884137.cos.ap-nanjing.myqcloud.com") return {};
-        if (scheme == "http" && authority == "static.lumedesktop.com") scheme = "https";
+        if (authority != "static.sumiger.me" && authority != "sumiger.me") return {};
+        if (scheme == "http" && (authority == "static.sumiger.me" || authority == "sumiger.me")) scheme = "https";
         if (scheme != "https" || pathStart == std::string::npos || value[pathStart] != '/') return {};
         const auto suffix = value.substr(pathStart);
-        if (suffix.rfind("/lume/", 0) != 0) return {};
+        if (suffix.rfind("/fakem/", 0) != 0 && suffix.rfind("/lume/", 0) != 0) return {};
         const auto path = suffix.substr(0, suffix.find('?'));
         std::string decoded;
         decoded.reserve(path.size());
@@ -136,7 +135,7 @@ std::string NormalizeOfficialUrl(const std::string& value) noexcept {
             if (end == std::string::npos) break;
             start = end + 1;
         }
-        return "https://static.lumedesktop.com" + suffix;
+        return "https://static.sumiger.me" + suffix;
     } catch (...) { return {}; }
 }
 
